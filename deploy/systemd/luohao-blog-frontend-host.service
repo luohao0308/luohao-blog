@@ -1,0 +1,25 @@
+[Unit]
+Description=Blog frontend replacement host
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/luohao-blog/frontend-host.json
+ConditionPathExists=/etc/luohao-blog/frontend-approval.der
+
+[Service]
+Type=exec
+User=root
+UMask=0077
+RuntimeDirectory=luohao-blog
+RuntimeDirectoryMode=0700
+StateDirectory=luohao-blog/frontend-host luohao-blog/frontend-replacement
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/luohao-blog/frontend-host/frontend_host_daemon.py
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX
+TimeoutStopSec=190
+
+[Install]
+WantedBy=multi-user.target
