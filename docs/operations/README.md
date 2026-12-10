@@ -19,6 +19,10 @@ _状态：待初始化 | 权威范围：环境、发布、健康、观测和恢�
 - [`runbooks/`](runbooks/)：团队共享、可重复验证的操作与部署 Runbook；安装模板默认进入 Git 跟踪范围。
 - 部署流水、发布日志、动态环境快照和完整命令输出：保存在 CI/部署平台或受控日志系统，不提交到源码仓库。
 
+## 前端同镜像替换
+
+2026-12-10 核对 Dev Workflow v0.15.0 已移除旧命令依赖的审批证书和审批工作流。项目内替换逻辑已通过隔离 Docker/Caddy 验收。生产启用仍需完成受信宿主和审批接入，验证镜像来源、代理路由持久化和中断处置，并按当次操作授权。2026-12-11 核对博客仓库未配置 GitHub 部署环境。Caddy 双路由切换和持久化恢复已通过隔离验收，当前生产启动仍使用静态 Caddyfile。接入方式见 [生产手册](runbooks/frontend-same-image.md)，实现与验证见 [迁移记录](../plans/FRONTEND-SAME-IMAGE-REPLACEMENT-2026-12.md)。
+
 ## 发布原则
 
 - `privilegedOperationsDefault=deny`：创建/推送 tag、创建 Release、发布 package/image、deploy、migration/backfill、rollback、traffic switch、仓库设置、凭据和发布工作流操作不进入普通初始化。

@@ -26,21 +26,24 @@ docker compose -f deploy/docker-compose.yml ps   # 等待全部 healthy
 
 域名模式的生产字段、DNS、验收及回退见 [域名切换 Runbook](../docs/operations/runbooks/domain-cutover.md)。生产模板默认 makerhao.cn HTTPS；本地 HTTP 冒烟需按该指南覆盖五个入口字段。
 
-## 生产前端同镜像替换
+## 前端同镜像替换
 
-`retained_frontend_release.py` 面向当前登记的博客生产前端。它固定 Dev Workflow 的已发布 `main` 提交并使用该版本的审批客户端和 worker。博客预检探针来自博客已发布的 `main`，通过独立归档在 SSH 上读取登记、容器、Caddy 和事务状态。容器替换使用 Dev Workflow 原始归档。
+[项目内替换逻辑](frontend_replacement.py)提供只读 `prepare` 和受信宿主调用的 `execute`。预检绑定当前前端容器、镜像身份、配置、路由及其他服务基线。审批验证层向宿主提供已验证票据，SQLite 账本按计划摘要、环境和组件核对并原子核销。执行先检查候选健康，再条件更新代理。已确认的切流故障在原容器仍健康、获得单独恢复授权且路由仍指向该候选时恢复。两条路径均保留原容器。
 
-在两边的迁移改动都进入 `main` 后，从博客的 `main` checkout 运行。需要 Python 3.12+、已登录的 GitHub CLI、现有生产 SSH 配置，以及 origin 为 `https://github.com/luohao0308/dev-workflow.git` 的本地 Dev Workflow checkout。
+宿主将 `execute(..., journal=...)` 和 `restore(..., journal=...)` 绑定到同一本机 SQLite 文件。创建候选前，账本先保存计划和操作标识，取得候选身份后在切流前补齐记录。宿主以该操作标识定位候选及关联请求。若切流结果或恢复审批中断，异常的 `operation_id` 指向待结案记录，宿主也应保留该记录的可查询入口。恢复先要求受信宿主证明此前的创建和路由写入均已结束，或已确认无法再生效，然后重读当前路由。仅看到健康路由不能证明旧请求已经结束。已验证的原路由或健康候选可以只读结案。路由仍指向已确认故障的候选时，恢复需要针对该次操作的新审批。 当代理无法给出来自候选的有效响应时，宿主可独立核实受管路由与准确候选的退出状态。只有证据一致才确认故障。路由更新由宿主在读取版本后核验目标容器的准确身份和健康，再按版本条件更新。
 
-```bash
-runtime_checkout=/absolute/path/to/dev-workflow
-runtime_sha=$(gh api --hostname github.com repos/luohao0308/dev-workflow/branches/main --jq '.commit.sha')
-workspace=$(cd "$(mktemp -d)" && pwd -P)
-chmod 700 "$workspace"
-python3 -I deploy/retained_frontend_release.py preflight \
-  --runtime-checkout "$runtime_checkout" --runtime-sha "$runtime_sha" --workspace "$workspace"
+[Caddy 路由适配器](frontend_caddy_route.py)会固定域名配置中公网站点与内部探针的两个前端上游，在一个带版本条件的请求里更新。受信宿主应使用私有管理入口，并持久保留 Caddy 的自动保存配置。隔离验收使用持久卷和 `--resume` 验证切流完成后重启仍使用同一上游。生产启动目前仍以 Caddyfile 为配置来源，接入时须明确配置变更的权威来源和恢复方式。
+
+### 服务器命令
+
+`frontend_replacement_cli.py` 提供三种操作。 `preflight` 从登记宿主采集现场并在本机保存计划。 `execute --plan-id … --grant-id …` 只执行与审批绑定的同一计划。 `restore --operation-id … --grant-id …` 读取原操作记录并请求独立恢复授权。机器可读输出包含计划或操作标识。
+
+默认使用同一部署用户控制的 `/run/luohao-blog/frontend-replacement.sock` 和私有目录 `/var/lib/luohao-blog/frontend-replacement`。命令通过该 socket 获取经宿主验证的审批声明，同一连接持有执行锁。宿主需将允许的操作固定在该博客的前端容器及路由范围，并确保断线后的旧请求可以追踪到终态。[执行服务](frontend_host_service.py)从登记配置取得受信 Docker/Caddy 适配器和审批验证器。它使用独立账本核销审批，记录操作与批准计划的绑定，拒绝越过命令直接发送的未批准写入。Linux Docker/Caddy 适配器、签名审批验证器及 systemd 启动方式见 [生产接入手册](../docs/operations/runbooks/frontend-same-image.md)。生产环境须单独部署并登记可信参数。
+
+本机隔离验收使用专用 Docker 网络、测试容器和回环 Caddy 端口。准备本机已有的 `node:24-alpine` 与 `caddy:2` 镜像后，可运行：
+
+```sh
+BLOG_REPLACEMENT_DOCKER=1 python3 -B -m unittest discover -s deploy/tests -v
 ```
 
-`preflight` 只做生产读取，将基线保存为本地 `baseline.json`。如要执行经授权的生产替换，使用同一组参数、同一目录和 `release` 模式，并增加 `--recipient-private-key /absolute/path/to/private-key`。密钥文件须为操作人所有且权限为 `0600`。源提交、运行时或生产基线有变化时，用新建的私有目录重新运行预检。
-
-`release` 会输出 GitHub 审批链接与精确审批评论。一次审批绑定同一发布计划，由 Dev Workflow 取得各阶段的短期授权。`completed` 的 `disposition` 为 `retained-candidate` 时替换已结案，原容器停机保留。若切换后检测到已验证的就绪故障并成功恢复原容器，返回 `restored-original` 和退出码 2。遇到 `blocked` 时查看事务状态再决定后续操作。第 14 代生产验收覆盖同镜像替换的成功路径。[验收运行 #43830947832](https://github.com/luohao0308/dev-workflow/actions/runs/43830947832)
+生产接入状态见 [运维索引](../docs/operations/README.md) 和 [迁移验收](../docs/plans/FRONTEND-SAME-IMAGE-REPLACEMENT-2026-12.md)。原 `retained_frontend_release.py` 留作历史证据，运行边界见 [2026-11 迁移记录](../docs/plans/RETAINED-FRONTEND-RELEASE-2026-11.md)。

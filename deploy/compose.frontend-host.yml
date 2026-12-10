@@ -1,0 +1,29 @@
+# Opt-in overlay for an explicitly authorized Caddy registration.
+services:
+  caddy:
+    image: ${CADDY_FRONTEND_IMAGE:?set the verified Caddy image digest}
+    pull_policy: never
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if test -f /config/caddy/autosave.json; then
+          exec caddy run --resume
+        fi
+        exec caddy run --config /etc/luohao-blog/bootstrap.json
+    volumes:
+      - type: bind
+        source: /etc/luohao-blog/caddy-bootstrap.json
+        target: /etc/luohao-blog/bootstrap.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /run/luohao-blog-caddy
+        target: /run/luohao-blog-caddy
+        bind:
+          create_host_path: false
+      - frontend-host-caddy-config:/config
+
+volumes:
+  frontend-host-caddy-config:
