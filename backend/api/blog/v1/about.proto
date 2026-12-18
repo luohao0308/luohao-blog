@@ -15,6 +15,10 @@ service AboutService {
   rpc GetAbout (GetAboutRequest) returns (About) {
     option (google.api.http) = { get: "/v1/about" };
   }
+  // Includes hidden accounts for authenticated administrators.
+  rpc GetAdminAbout(GetAboutRequest) returns (About) {
+    option (google.api.http) = {get: "/v1/admin/about"};
+  }
   rpc UpdateAbout (UpdateAboutRequest) returns (About) {
     option (google.api.http) = {
       put: "/v1/admin/about"
@@ -37,6 +41,8 @@ message AboutContact {
   string label = 1;
   string href = 2;
   string text = 3;
+  bool hidden = 4;
+  string qr_code = 5;
 }
 
 message AboutLink {
@@ -56,10 +62,14 @@ message About {
   repeated AboutContact contacts = 9;
   repeated AboutLink representative_links = 10;
   google.protobuf.Timestamp updated_at = 11;
+  // Echo the admin read token on update. Stale content returns HTTP 409.
+  string etag = 12;
 }
 
 message GetAboutRequest {}
 
 message UpdateAboutRequest {
   About about = 1 [(google.api.field_behavior) = REQUIRED];
+  // Required to replace contacts when hidden entries or QR codes are configured.
+  bool replace_contacts = 2;
 }

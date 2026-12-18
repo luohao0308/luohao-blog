@@ -66,24 +66,53 @@ type ChatUsecase struct {
 	search  *ArticleUsecase
 	llm     ChatLLM
 	limiter ChatRateLimiter
+	slots   chan struct{}
 }
+
+// defaultChatProviderSlots shares the non-queuing provider concurrency cap
+// across default usecase instances in this process; NewChatUsecaseWithSlots
+// constructs an isolated pool when independent caps are required.
+var defaultChatProviderSlots = make(chan struct{}, 4)
 
 // NewChatUsecase builds the chat usecase. A nil LLM disables chat. The server
 // supplies a limiter; when its counter is unavailable, paid work is skipped.
 func NewChatUsecase(search *ArticleUsecase, llm ChatLLM, limiter ChatRateLimiter) *ChatUsecase {
-	return &ChatUsecase{search: search, llm: llm, limiter: limiter}
+	return &ChatUsecase{
+		search:  search,
+		llm:     llm,
+		limiter: limiter,
+		slots:   defaultChatProviderSlots,
+	}
 }
 
-// Share the non-queuing limit across article and site-wide requests in this
-// process. Site-wide requests also reserve a slot during paid query embedding.
-var chatProviderSlots = make(chan struct{}, 4)
+// NewChatUsecaseWithSlots builds a chat usecase with an isolated concurrency pool.
+func NewChatUsecaseWithSlots(search *ArticleUsecase, llm ChatLLM, limiter ChatRateLimiter, maxSlots int) *ChatUsecase {
+	if maxSlots <= 0 {
+		maxSlots = 4
+	}
+	return &ChatUsecase{
+		search:  search,
+		llm:     llm,
+		limiter: limiter,
+		slots:   make(chan struct{}, maxSlots),
+	}
+}
 
-func tryChatProviderSlot() bool {
+func (uc *ChatUsecase) acquireSlot() bool {
+	if uc.slots == nil {
+		return true
+	}
 	select {
-	case chatProviderSlots <- struct{}{}:
+	case uc.slots <- struct{}{}:
 		return true
 	default:
 		return false
+	}
+}
+
+func (uc *ChatUsecase) releaseSlot() {
+	if uc.slots != nil {
+		<-uc.slots
 	}
 }
 
@@ -155,10 +184,10 @@ func (uc *ChatUsecase) Ask(ctx context.Context, query string, topK int, clientIP
 	if introduction := chatIntroduction(query, ""); introduction != nil {
 		return introduction, nil
 	}
-	if !paidAllowed || !tryChatProviderSlot() {
+	if !paidAllowed || !uc.acquireSlot() {
 		return &ChatAnswer{Answer: chatBusyAnswer, Outcome: ChatOutcomeGenerationUnavailable}, nil
 	}
-	defer func() { <-chatProviderSlots }()
+	defer uc.releaseSlot()
 	result := uc.search.SearchArticlesWithOutcome(ctx, query, topK, 0)
 	if !result.Available {
 		return &ChatAnswer{Answer: "文章检索暂时不可用，请稍后重试。", Outcome: ChatOutcomeRetrievalUnavailable}, nil

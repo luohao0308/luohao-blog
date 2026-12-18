@@ -1,4 +1,4 @@
-export const DEFAULT_SEO_DESCRIPTION = '罗浩的个人博客，包含 Python、Go、全栈开发和 AI 应用的文章与项目。'
+export const DEFAULT_SEO_DESCRIPTION = '独立开发者罗浩的作品与开发记录，分享 AI Agent、开源工具和后端工程实践。'
 export const DEFAULT_SEO_IMAGE = '/og-default.jpg'
 
 export function siteOrigin(value: string): string {

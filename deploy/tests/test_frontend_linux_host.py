@@ -30,7 +30,7 @@ def frontend(*, network_id="c" * 64, mode="blog", state="exited"):
             "WorkingDir": "/app",
             "Labels": {"org.luohao.blog.replacement-operation": OPERATION},
             "Hostname": NAME,
-            "Env": ["NUXT_PUBLIC_CHAT_MASCOT_SRC=/mascot.png"],
+            "Env": ["NUXT_PUBLIC_CHAT_MASCOT_SRC=/mascot.png", "NUXT_PUBLIC_ANALYTICS_ENABLED=false"],
             "Healthcheck": {"Test": ["CMD", "fixture"]},
         },
         "HostConfig": {"NetworkMode": mode},

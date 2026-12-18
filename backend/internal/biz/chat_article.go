@@ -41,10 +41,10 @@ func (uc *ChatUsecase) AskArticle(ctx context.Context, query, slug, clientIP str
 	for _, s := range sections {
 		refs = append(refs, ChatSectionCitation{Slug: article.Slug, Title: chatClip(article.Title, 200), Summary: chatClip(article.Summary, 200), SectionTitle: s.Title, Anchor: s.Anchor, Excerpt: chatClip(s.Content, 300)})
 	}
-	if !paidAllowed || !tryChatProviderSlot() {
+	if !paidAllowed || !uc.acquireSlot() {
 		return &ChatAnswer{Outcome: ChatOutcomeGenerationUnavailable, ArticleSlug: slug, Answer: articleLLMFailureAnswer, Sections: refs}, nil
 	}
-	defer func() { <-chatProviderSlots }()
+	defer uc.releaseSlot()
 	data, _ := json.Marshal(struct {
 		Question string
 		Title    string

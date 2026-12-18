@@ -12,6 +12,7 @@ function makeArticle(overrides = {}) {
 }
 async function startFixture(options = {}) {
   const articles = options.articles ?? [makeArticle()]
+  let articleListRequests = 0
   const server = http.createServer((req, res) => {
     const pathname = new URL(req.url, 'http://127.0.0.1:13001').pathname
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
@@ -19,13 +20,25 @@ async function startFixture(options = {}) {
     if (req.method !== 'GET') return json({ message: 'Read-only fixture' }, 405)
     if (pathname === '/v1/assets/fixture.png') { res.setHeader('Content-Type', 'image/png'); return res.end(pixelPng) }
     if (pathname.includes('/auth/')) return json({ message: 'Anonymous fixture' }, 401)
-    if (pathname === '/v1/articles/list' || pathname === '/v1/search/articles') return json({ articles })
+    if (pathname === '/v1/articles/list') {
+      articleListRequests++
+      return json({ articles })
+    }
+    if (pathname === '/v1/search/articles') return json({ articles })
     if (/\/articles\/[^/]+\/comments$/.test(pathname)) return json({ comments: [], total: 0 })
     if (pathname === '/v1/collections/list') return json({ collections: [] })
     if (pathname.startsWith('/v1/articles/')) {
       const article = articles.find(item => item.slug === decodeURIComponent(pathname.split('/')[3]))
       return article ? json(article) : json({ message: 'Not found' }, 404)
     }
+    if (pathname === '/v1/moments/list') {
+      const query = new URL(req.url, 'http://localhost').searchParams
+      const offset = Number(query.get('page_token') || 0)
+      const end = offset + Number(query.get('page_size') || 10)
+      const items = (options.moments ?? []).filter(item => item.published && (!query.get('project_slug') || item.project_slug === query.get('project_slug')))
+      return json({ moments: items.slice(offset, end), next_page_token: end < items.length ? String(end) : '' })
+    }
+    if (pathname === '/v1/about') return json(options.about ?? {})
     if (pathname === '/v1/projects/list') return json({ projects: options.projects ?? [] })
     if (pathname.startsWith('/v1/projects/')) {
       const project = options.projects?.find(item => item.slug === decodeURIComponent(pathname.split('/')[3]))
@@ -35,6 +48,11 @@ async function startFixture(options = {}) {
     return json({ message: `Unknown fixture route: ${pathname}` }, 404)
   })
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(options.port ?? Number(process.env.BLOG_E2E_FIXTURE_PORT || 13001), '127.0.0.1', resolve) })
-  return { articles, port: server.address().port, close: () => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())) }
+  return {
+    articles,
+    port: server.address().port,
+    get articleListRequests() { return articleListRequests },
+    close: () => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())),
+  }
 }
 module.exports = { startFixture, makeArticle, pixelPng }

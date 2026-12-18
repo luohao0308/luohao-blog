@@ -17,7 +17,7 @@ import (
 )
 
 // NewHTTPServer new an HTTP server.
-func NewHTTPServer(c *conf.Server, issuer biz.TokenIssuer, authz biz.Authorizer, article *service.ArticleService, category *service.CategoryService, project *service.ProjectService, about *service.AboutService, collection *service.CollectionService, auth *service.AuthService, user *service.UserService, media *service.MediaService, comment *service.CommentService, subscriber *service.SubscriberService, search *service.ArticleSearchService, chat *service.ChatService, official *service.OfficialAccountService) (*http.Server, error) {
+func NewHTTPServer(c *conf.Server, issuer biz.TokenIssuer, authz biz.Authorizer, article *service.ArticleService, category *service.CategoryService, project *service.ProjectService, about *service.AboutService, moments *service.MomentService, analytics *service.AnalyticsService, collection *service.CollectionService, auth *service.AuthService, user *service.UserService, media *service.MediaService, comment *service.CommentService, subscriber *service.SubscriberService, search *service.ArticleSearchService, chat *service.ChatService, official *service.OfficialAccountService) (*http.Server, error) {
 	var opts = []http.ServerOption{
 		http.Middleware(
 			Metrics(),
@@ -52,6 +52,8 @@ func NewHTTPServer(c *conf.Server, issuer biz.TokenIssuer, authz biz.Authorizer,
 	v1.RegisterCategoryServiceHTTPServer(srv, category)
 	v1.RegisterProjectServiceHTTPServer(srv, project)
 	v1.RegisterAboutServiceHTTPServer(srv, about)
+	v1.RegisterMomentServiceHTTPServer(srv, moments)
+	v1.RegisterAnalyticsServiceHTTPServer(srv, analytics)
 	v1.RegisterCollectionServiceHTTPServer(srv, collection)
 	v1.RegisterSubscriberServiceHTTPServer(srv, subscriber)
 	v1.RegisterAuthServiceHTTPServer(srv, auth)

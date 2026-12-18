@@ -76,7 +76,7 @@ func newWechatHTTPFixture(t *testing.T, rdb redis.UniversalClient, sessions biz.
 		t.Fatal(err)
 	}
 	srv, err := blogserver.NewHTTPServer(&conf.Server{Http: &conf.Server_HTTP{}}, issuer, authz,
-		service.NewArticleService(articles), service.NewCategoryService(biz.NewCategoryUsecase(NewCategoryRepo(d))), service.NewProjectService(biz.NewProjectUsecase(NewProjectRepo(d))), service.NewAboutService(biz.NewAboutUsecase(NewAboutRepo(d))), service.NewCollectionService(biz.NewCollectionUsecase(NewCollectionRepo(d))), service.NewAuthService(auth, wechat, cfg), service.NewUserService(usersUC, nil), service.NewMediaService(biz.NewMediaUsecase(media)), service.NewCommentService(comments), service.NewSubscriberService(nil), service.NewArticleSearchService(articles, nil), service.NewChatService(nil), service.NewOfficialAccountService(nil))
+		service.NewArticleService(articles), service.NewCategoryService(biz.NewCategoryUsecase(NewCategoryRepo(d))), service.NewProjectService(biz.NewProjectUsecase(NewProjectRepo(d))), service.NewAboutService(biz.NewAboutUsecase(NewAboutRepo(d))), service.NewMomentService(biz.NewMomentUsecase(NewMomentRepo(d))), service.NewAnalyticsService(nil), service.NewCollectionService(biz.NewCollectionUsecase(NewCollectionRepo(d))), service.NewAuthService(auth, wechat, cfg), service.NewUserService(usersUC, nil), service.NewMediaService(biz.NewMediaUsecase(media)), service.NewCommentService(comments), service.NewSubscriberService(nil), service.NewArticleSearchService(articles, nil), service.NewChatService(nil), service.NewOfficialAccountService(nil))
 	if err != nil {
 		t.Fatal(err)
 	}

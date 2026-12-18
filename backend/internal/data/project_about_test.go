@@ -13,7 +13,7 @@ func TestProjectRepoCRUDOrderAndPublishedBoundary(t *testing.T) {
 	repo := NewProjectRepo(data)
 	for _, p := range []*biz.Project{
 		{Slug: "later", Name: "Later", Stack: []string{}, Screenshots: []string{}, Published: true, Sort: 20},
-		{Slug: "first", Name: "First", Stack: []string{"Go"}, Screenshots: []string{}, Published: true, Sort: 10},
+		{Slug: "first", Name: "First", Kind: "open-source", Stage: "active", DemoURL: "https://example.org/sample", Stack: []string{"Go"}, Screenshots: []string{}, Published: true, Sort: 10},
 		{Slug: "draft", Name: "Draft", Stack: []string{}, Screenshots: []string{}, Published: false, Sort: 1},
 	} {
 		if _, err := repo.CreateProject(ctx, p); err != nil {
@@ -32,7 +32,7 @@ func TestProjectRepoCRUDOrderAndPublishedBoundary(t *testing.T) {
 		t.Fatalf("published order = %+v", items)
 	}
 	first, err := repo.FindBySlug(ctx, "first")
-	if err != nil || len(first.Stack) != 1 {
+	if err != nil || len(first.Stack) != 1 || first.Kind != "open-source" || first.Stage != "active" || first.DemoURL != "https://example.org/sample" {
 		t.Fatalf("find = %+v, %v", first, err)
 	}
 	first.Name, first.Published = "Updated", false
@@ -69,6 +69,7 @@ func TestAboutRepoSingletonRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	want.ID = created.ID
+	want.ETag = created.ETag
 	want.Headline = "updated"
 	updated, err := repo.UpdateAbout(ctx, want)
 	if err != nil {

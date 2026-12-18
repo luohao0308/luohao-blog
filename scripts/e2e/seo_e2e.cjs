@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, '../..')
 const origin = 'https://makerhao.cn'
 const stamp = '2026-10-12T08:00:00Z'
 const media = `/v1/assets/media/${'a'.repeat(32)}.png`
+const avatar = `/v1/assets/avatars/${'b'.repeat(32)}.webp`
 const special = '真实摘要：Go、Vue 与 "引用" <标签> & 内容'
 const articles = Array.from({ length: 121 }, (_, index) => ({
   id: `article-id-${index}`, slug: `seo-article-${String(index).padStart(3, '0')}`,
@@ -27,7 +28,7 @@ const projects = Array.from({ length: 111 }, (_, index) => ({
   published: true, sort: index, featured: false, created_at: stamp, updated_at: stamp,
 }))
 projects.push({ ...projects[0], id: 'hidden-project', slug: 'private-project', published: false })
-const about = { name: 'luohao', headline: '全栈开发与 AI Agent', intro: special, current_focus: '工程实践', skills: [], timeline: [], contacts: [], representative_links: [], updated_at: stamp }
+const about = { name: 'luohao', headline: '全栈开发与 AI Agent', intro: special, profile_image: avatar, current_focus: '工程实践', skills: [], timeline: [], contacts: [], representative_links: [], updated_at: stamp }
 let failure = false
 let repeatToken = false
 let emptyPageLoop = false
@@ -111,7 +112,12 @@ async function main() {
     const robotsText = await robots.text()
     assert.match(robotsText, /Sitemap: https:\/\/makerhao\.cn\/sitemap\.xml/)
     assert.ok(!robotsText.includes('evil.example'))
-    assert.ok(!/^Disallow:\s*\/api\/\s*$/m.test(robotsText), 'robots must allow public sharing images')
+    assert.match(robotsText, /^Disallow: \/api\/$/m, 'robots must disallow general API crawling')
+    assert.deepEqual(
+      robotsText.split('\n').filter(line => /^Allow:\s*\/api/.test(line)).sort(),
+      ['Allow: /api/v1/assets/avatars/', 'Allow: /api/v1/assets/media/'],
+      'only the public sharing image directories override the API disallow',
+    )
 
     requests.length = 0
     const sitemap = await fetch(base + '/sitemap.xml', { headers: { Cookie: 'untrusted=fake', Authorization: 'Bearer fixture-invalid', 'X-Forwarded-Host': 'evil.example' } })
@@ -162,7 +168,7 @@ async function main() {
     for (const [url, title, description, image] of [
       ['/posts/seo-article-000', articles[0].title, special, origin + '/api' + media],
       ['/projects/seo-project-000', projects[0].name, special, origin + '/api' + media],
-      ['/about', '', special, ''],
+      ['/about', '', '我是独立开发者，用 AI 和代码把想法做成产品。', origin + '/api' + avatar],
       ['/', '', '', ''],
       ['/posts', '', '', ''],
     ]) {

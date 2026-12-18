@@ -57,10 +57,13 @@
 .site-shell .bento-card.editorial-card.has-cover.poster-card::before { content: none; }
 
 /* Dense browsing: complete thumbnails, compact readable labels. */
-.media-feed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-@media (min-width: 720px) { .media-feed { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { .media-feed { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 359px) { .media-feed { grid-template-columns: minmax(0, 1fr); } }
+.media-feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 640px) { .media-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
+@media (min-width: 768px) { .media-feed { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } }
+@media (min-width: 1024px) {
+  .media-feed { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+  .media-feed.projects-feed { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .media-feed .editorial-card.has-cover.poster-card .editorial-body { padding: 18px; gap: 10px; }
 .media-feed .editorial-card.has-cover.poster-card .editorial-copy { order: 0; margin: 0; }
 .media-feed .editorial-card.has-cover.poster-card .editorial-heading { font-size: 17px; line-height: 1.5; font-weight: 600; }
@@ -68,12 +71,19 @@
 .media-feed .editorial-footer { order: 2; padding-top: 8px; font-size: 11px; }
 .media-feed .editorial-reading { display: none; }
 .media-feed .editorial-arrow { font-size: 15px; }
-@media (max-width: 640px) {
- .media-feed { gap: 18px 10px; }
- .media-feed .editorial-card.has-cover.poster-card .editorial-heading { font-size: 14px; }
- .media-feed .editorial-card.has-cover.poster-card .editorial-body { padding: 12px 10px; }
- .media-feed .editorial-meta > :last-child { font-size: 9px; }
+@media (max-width: 639px) {
+  .media-feed .editorial-card.has-cover.poster-card .editorial-heading { font-size: 16px; }
+  .media-feed .editorial-card.has-cover.poster-card .editorial-body { padding: 14px 16px; gap: 8px; }
 }
+
+/* Coverless cards use a crisp top accent bar and expanded text clamp instead of blank vertical space. */
+.site-shell .bento-card.editorial-card:not(.has-cover) { border: 1px solid var(--border-default); min-height: 176px; }
+.editorial-card:not(.has-cover)::after { content: ''; position: absolute; z-index: 2; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 28%, transparent)); pointer-events: none; }
+.editorial-card:not(.has-cover) .editorial-body { min-height: 176px; padding: 18px 18px 16px; }
+.editorial-card:not(.has-cover) .editorial-copy { margin-top: 12px; }
+.editorial-card:not(.has-cover) .editorial-heading { font-size: 18px; line-height: 1.45; }
+.editorial-card:not(.has-cover) .editorial-link { -webkit-line-clamp: 3; }
+.editorial-card:not(.has-cover) .editorial-summary { -webkit-line-clamp: 4; margin-top: 10px; font-size: 13px; line-height: 1.75; }
 
 /* Artwork owns project identity; readable information surfaces stay consistent. */
 .site-shell .editorial-card:not(.has-cover),

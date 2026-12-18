@@ -77,7 +77,7 @@ func TestCollectionHTTPLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	collectionUC := biz.NewCollectionUsecase(NewCollectionRepo(d))
-	srv, err := blogserver.NewHTTPServer(&conf.Server{Http: &conf.Server_HTTP{}}, issuer, authz, service.NewArticleService(articles), service.NewCategoryService(biz.NewCategoryUsecase(NewCategoryRepo(d))), service.NewProjectService(projectUC), service.NewAboutService(aboutUC), service.NewCollectionService(collectionUC), service.NewAuthServiceWithEmail(authUC, nil, accountEmail, authConfig), service.NewUserService(users, nil), service.NewMediaService(biz.NewMediaUsecase(mediaStore)), service.NewCommentService(commentUC), service.NewSubscriberService(nil), service.NewArticleSearchService(articles, nil), service.NewChatService(nil), service.NewOfficialAccountService(nil))
+	srv, err := blogserver.NewHTTPServer(&conf.Server{Http: &conf.Server_HTTP{}}, issuer, authz, service.NewArticleService(articles), service.NewCategoryService(biz.NewCategoryUsecase(NewCategoryRepo(d))), service.NewProjectService(projectUC), service.NewAboutService(aboutUC), service.NewMomentService(biz.NewMomentUsecase(NewMomentRepo(d))), service.NewAnalyticsService(nil), service.NewCollectionService(collectionUC), service.NewAuthServiceWithEmail(authUC, nil, accountEmail, authConfig), service.NewUserService(users, nil), service.NewMediaService(biz.NewMediaUsecase(mediaStore)), service.NewCommentService(commentUC), service.NewSubscriberService(nil), service.NewArticleSearchService(articles, nil), service.NewChatService(nil), service.NewOfficialAccountService(nil))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -179,6 +179,10 @@ func WriteState(dir string, s State) error {
 	}
 	return nil
 }
+
+// The UTC marker was introduced in 21. Later compatible migrations retain it.
+func supportsUTC(version uint64) bool { return version == 21 || version == 22 || version == 23 }
+
 func Inspect(ctx context.Context, db *sql.DB, dir string) (Status, error) {
 	var out Status
 	var e error
@@ -197,7 +201,7 @@ func Inspect(ctx context.Context, db *sql.DB, dir string) (Status, error) {
 		return out, ErrContract
 	}
 	out.State, _ = ReadState(dir)
-	if out.Schema == 21 && !out.Dirty {
+	if supportsUTC(out.Schema) && !out.Dirty {
 		var m Marker
 		e = db.QueryRowContext(ctx, "SELECT contract_version,origin,offset_seconds,operation_id,manifest_sha256 FROM time_contract WHERE id=1").Scan(&m.Version, &m.Origin, &m.Offset, &m.OperationID, &m.ManifestSHA256)
 		if e == nil {
@@ -217,7 +221,7 @@ func RequireReady(ctx context.Context, db *sql.DB, dir string) error {
 		return ErrContract
 	}
 	out, e := Inspect(ctx, db, dir)
-	if e != nil || !out.Ready || out.Schema != 21 || out.Dirty {
+	if e != nil || !out.Ready || !supportsUTC(out.Schema) || out.Dirty {
 		return ErrContract
 	}
 	var zone string

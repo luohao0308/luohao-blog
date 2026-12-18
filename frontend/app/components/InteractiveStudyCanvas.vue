@@ -62,8 +62,10 @@ onMounted(() => {
     }
     frame = requestAnimationFrame(tick)
   }
-  function resize() {
-    const box = surface!.getBoundingClientRect(); width = Math.max(1, box.width); height = Math.max(1, box.height); paintWidth.value = width
+  function resize(layoutWidth: number, layoutHeight: number) {
+    width = Math.max(1, layoutWidth)
+    height = Math.max(1, layoutHeight)
+    paintWidth.value = width
     ratio = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1500000 / (width * height)))
     surface!.width = Math.max(1, Math.floor(width * ratio)); surface!.height = Math.max(1, Math.floor(height * ratio))
     paint(); sync()
@@ -143,7 +145,12 @@ onMounted(() => {
   stage.addEventListener('pointermove', move, { passive: true }); stage.addEventListener('pointerleave', leave)
   stage.addEventListener('pointerdown', down); stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', cancel); stage.addEventListener('lostpointercapture', lost)
   document.addEventListener('visibilitychange', sync); preference.addEventListener('change', sync)
-  const observer = new ResizeObserver(resize); observer.observe(surface)
+  // The homepage entrance transforms the canvas with its parent. Use layout
+  // sizes so the backing store keeps its proportions when the transform ends.
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry) resize(entry.contentRect.width, entry.contentRect.height)
+  })
+  observer.observe(surface)
   const intersection = new IntersectionObserver(entries => { visible = entries.some(entry => entry.isIntersecting); sync() }); intersection.observe(surface)
   const unwatch = watch([() => props.effect, () => props.playing, () => props.resetToken], ([effect, , reset], [old, , oldReset]) => {
     if (effect !== old || reset !== oldReset) {
@@ -152,7 +159,7 @@ onMounted(() => {
     paint(); sync()
   })
   const unwatchRender = watch(() => props.renderToken, paint)
-  resize()
+  resize(surface.clientWidth, surface.clientHeight)
   cleanup = () => {
     if (frame !== undefined) cancelAnimationFrame(frame)
     clearPress()

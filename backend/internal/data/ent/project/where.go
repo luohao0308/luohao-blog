@@ -85,6 +85,21 @@ func Description(v string) predicate.Project {
 	return predicate.Project(sql.FieldEQ(FieldDescription, v))
 }
 
+// Kind applies equality check predicate on the "kind" field. It's identical to KindEQ.
+func Kind(v string) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldKind, v))
+}
+
+// Stage applies equality check predicate on the "stage" field. It's identical to StageEQ.
+func Stage(v string) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldStage, v))
+}
+
+// DemoURL applies equality check predicate on the "demo_url" field. It's identical to DemoURLEQ.
+func DemoURL(v string) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldDemoURL, v))
+}
+
 // Role applies equality check predicate on the "role" field. It's identical to RoleEQ.
 func Role(v string) predicate.Project {
 	return predicate.Project(sql.FieldEQ(FieldRole, v))
@@ -503,6 +518,201 @@ func DescriptionEqualFold(v string) predicate.Project {
 // DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
 func DescriptionContainsFold(v string) predicate.Project {
 	return predicate.Project(sql.FieldContainsFold(FieldDescription, v))
+}
+
+// KindEQ applies the EQ predicate on the "kind" field.
+func KindEQ(v string) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldKind, v))
+}
+
+// KindNEQ applies the NEQ predicate on the "kind" field.
+func KindNEQ(v string) predicate.Project {
+	return predicate.Project(sql.FieldNEQ(FieldKind, v))
+}
+
+// KindIn applies the In predicate on the "kind" field.
+func KindIn(vs ...string) predicate.Project {
+	return predicate.Project(sql.FieldIn(FieldKind, vs...))
+}
+
+// KindNotIn applies the NotIn predicate on the "kind" field.
+func KindNotIn(vs ...string) predicate.Project {
+	return predicate.Project(sql.FieldNotIn(FieldKind, vs...))
+}
+
+// KindGT applies the GT predicate on the "kind" field.
+func KindGT(v string) predicate.Project {
+	return predicate.Project(sql.FieldGT(FieldKind, v))
+}
+
+// KindGTE applies the GTE predicate on the "kind" field.
+func KindGTE(v string) predicate.Project {
+	return predicate.Project(sql.FieldGTE(FieldKind, v))
+}
+
+// KindLT applies the LT predicate on the "kind" field.
+func KindLT(v string) predicate.Project {
+	return predicate.Project(sql.FieldLT(FieldKind, v))
+}
+
+// KindLTE applies the LTE predicate on the "kind" field.
+func KindLTE(v string) predicate.Project {
+	return predicate.Project(sql.FieldLTE(FieldKind, v))
+}
+
+// KindContains applies the Contains predicate on the "kind" field.
+func KindContains(v string) predicate.Project {
+	return predicate.Project(sql.FieldContains(FieldKind, v))
+}
+
+// KindHasPrefix applies the HasPrefix predicate on the "kind" field.
+func KindHasPrefix(v string) predicate.Project {
+	return predicate.Project(sql.FieldHasPrefix(FieldKind, v))
+}
+
+// KindHasSuffix applies the HasSuffix predicate on the "kind" field.
+func KindHasSuffix(v string) predicate.Project {
+	return predicate.Project(sql.FieldHasSuffix(FieldKind, v))
+}
+
+// KindEqualFold applies the EqualFold predicate on the "kind" field.
+func KindEqualFold(v string) predicate.Project {
+	return predicate.Project(sql.FieldEqualFold(FieldKind, v))
+}
+
+// KindContainsFold applies the ContainsFold predicate on the "kind" field.
+func KindContainsFold(v string) predicate.Project {
+	return predicate.Project(sql.FieldContainsFold(FieldKind, v))
+}
+
+// StageEQ applies the EQ predicate on the "stage" field.
+func StageEQ(v string) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldStage, v))
+}
+
+// StageNEQ applies the NEQ predicate on the "stage" field.
+func StageNEQ(v string) predicate.Project {
+	return predicate.Project(sql.FieldNEQ(FieldStage, v))
+}
+
+// StageIn applies the In predicate on the "stage" field.
+func StageIn(vs ...string) predicate.Project {
+	return predicate.Project(sql.FieldIn(FieldStage, vs...))
+}
+
+// StageNotIn applies the NotIn predicate on the "stage" field.
+func StageNotIn(vs ...string) predicate.Project {
+	return predicate.Project(sql.FieldNotIn(FieldStage, vs...))
+}
+
+// StageGT applies the GT predicate on the "stage" field.
+func StageGT(v string) predicate.Project {
+	return predicate.Project(sql.FieldGT(FieldStage, v))
+}
+
+// StageGTE applies the GTE predicate on the "stage" field.
+func StageGTE(v string) predicate.Project {
+	return predicate.Project(sql.FieldGTE(FieldStage, v))
+}
+
+// StageLT applies the LT predicate on the "stage" field.
+func StageLT(v string) predicate.Project {
+	return predicate.Project(sql.FieldLT(FieldStage, v))
+}
+
+// StageLTE applies the LTE predicate on the "stage" field.
+func StageLTE(v string) predicate.Project {
+	return predicate.Project(sql.FieldLTE(FieldStage, v))
+}
+
+// StageContains applies the Contains predicate on the "stage" field.
+func StageContains(v string) predicate.Project {
+	return predicate.Project(sql.FieldContains(FieldStage, v))
+}
+
+// StageHasPrefix applies the HasPrefix predicate on the "stage" field.
+func StageHasPrefix(v string) predicate.Project {
+	return predicate.Project(sql.FieldHasPrefix(FieldStage, v))
+}
+
+// StageHasSuffix applies the HasSuffix predicate on the "stage" field.
+func StageHasSuffix(v string) predicate.Project {
+	return predicate.Project(sql.FieldHasSuffix(FieldStage, v))
+}
+
+// StageEqualFold applies the EqualFold predicate on the "stage" field.
+func StageEqualFold(v string) predicate.Project {
+	return predicate.Project(sql.FieldEqualFold(FieldStage, v))
+}
+
+// StageContainsFold applies the ContainsFold predicate on the "stage" field.
+func StageContainsFold(v string) predicate.Project {
+	return predicate.Project(sql.FieldContainsFold(FieldStage, v))
+}
+
+// DemoURLEQ applies the EQ predicate on the "demo_url" field.
+func DemoURLEQ(v string) predicate.Project {
+	return predicate.Project(sql.FieldEQ(FieldDemoURL, v))
+}
+
+// DemoURLNEQ applies the NEQ predicate on the "demo_url" field.
+func DemoURLNEQ(v string) predicate.Project {
+	return predicate.Project(sql.FieldNEQ(FieldDemoURL, v))
+}
+
+// DemoURLIn applies the In predicate on the "demo_url" field.
+func DemoURLIn(vs ...string) predicate.Project {
+	return predicate.Project(sql.FieldIn(FieldDemoURL, vs...))
+}
+
+// DemoURLNotIn applies the NotIn predicate on the "demo_url" field.
+func DemoURLNotIn(vs ...string) predicate.Project {
+	return predicate.Project(sql.FieldNotIn(FieldDemoURL, vs...))
+}
+
+// DemoURLGT applies the GT predicate on the "demo_url" field.
+func DemoURLGT(v string) predicate.Project {
+	return predicate.Project(sql.FieldGT(FieldDemoURL, v))
+}
+
+// DemoURLGTE applies the GTE predicate on the "demo_url" field.
+func DemoURLGTE(v string) predicate.Project {
+	return predicate.Project(sql.FieldGTE(FieldDemoURL, v))
+}
+
+// DemoURLLT applies the LT predicate on the "demo_url" field.
+func DemoURLLT(v string) predicate.Project {
+	return predicate.Project(sql.FieldLT(FieldDemoURL, v))
+}
+
+// DemoURLLTE applies the LTE predicate on the "demo_url" field.
+func DemoURLLTE(v string) predicate.Project {
+	return predicate.Project(sql.FieldLTE(FieldDemoURL, v))
+}
+
+// DemoURLContains applies the Contains predicate on the "demo_url" field.
+func DemoURLContains(v string) predicate.Project {
+	return predicate.Project(sql.FieldContains(FieldDemoURL, v))
+}
+
+// DemoURLHasPrefix applies the HasPrefix predicate on the "demo_url" field.
+func DemoURLHasPrefix(v string) predicate.Project {
+	return predicate.Project(sql.FieldHasPrefix(FieldDemoURL, v))
+}
+
+// DemoURLHasSuffix applies the HasSuffix predicate on the "demo_url" field.
+func DemoURLHasSuffix(v string) predicate.Project {
+	return predicate.Project(sql.FieldHasSuffix(FieldDemoURL, v))
+}
+
+// DemoURLEqualFold applies the EqualFold predicate on the "demo_url" field.
+func DemoURLEqualFold(v string) predicate.Project {
+	return predicate.Project(sql.FieldEqualFold(FieldDemoURL, v))
+}
+
+// DemoURLContainsFold applies the ContainsFold predicate on the "demo_url" field.
+func DemoURLContainsFold(v string) predicate.Project {
+	return predicate.Project(sql.FieldContainsFold(FieldDemoURL, v))
 }
 
 // RoleEQ applies the EQ predicate on the "role" field.

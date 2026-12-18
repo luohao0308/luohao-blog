@@ -18,16 +18,20 @@ var _ = new(context.Context)
 const _ = http.SupportPackageIsVersion3
 
 const OperationAboutServiceGetAbout = "/blog.v1.AboutService/GetAbout"
+const OperationAboutServiceGetAdminAbout = "/blog.v1.AboutService/GetAdminAbout"
 const OperationAboutServiceUpdateAbout = "/blog.v1.AboutService/UpdateAbout"
 
 type AboutServiceHTTPServer interface {
 	GetAbout(context.Context, *GetAboutRequest) (*About, error)
+	// GetAdminAbout Includes hidden accounts for authenticated administrators.
+	GetAdminAbout(context.Context, *GetAboutRequest) (*About, error)
 	UpdateAbout(context.Context, *UpdateAboutRequest) (*About, error)
 }
 
 func RegisterAboutServiceHTTPServer(s *http.Server, srv AboutServiceHTTPServer) {
 	r := s.Route("/")
 	r.Handle("GET", "/v1/about", _AboutService_GetAbout0_HTTP_Handler(srv))
+	r.Handle("GET", "/v1/admin/about", _AboutService_GetAdminAbout0_HTTP_Handler(srv))
 	r.Handle("PUT", "/v1/admin/about", _AboutService_UpdateAbout0_HTTP_Handler(srv))
 }
 
@@ -40,6 +44,25 @@ func _AboutService_GetAbout0_HTTP_Handler(srv AboutServiceHTTPServer) func(ctx h
 		http.SetOperation(ctx, OperationAboutServiceGetAbout)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
 			return srv.GetAbout(ctx, req.(*GetAboutRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*About)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AboutService_GetAdminAbout0_HTTP_Handler(srv AboutServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in GetAboutRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAboutServiceGetAdminAbout)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.GetAdminAbout(ctx, req.(*GetAboutRequest))
 		})
 		out, err := h(ctx, &in)
 		if err != nil {
@@ -74,6 +97,8 @@ func _AboutService_UpdateAbout0_HTTP_Handler(srv AboutServiceHTTPServer) func(ct
 
 type AboutServiceHTTPClient interface {
 	GetAbout(ctx context.Context, req *GetAboutRequest, opts ...http.CallOption) (rsp *About, err error)
+	// GetAdminAbout Includes hidden accounts for authenticated administrators.
+	GetAdminAbout(ctx context.Context, req *GetAboutRequest, opts ...http.CallOption) (rsp *About, err error)
 	UpdateAbout(ctx context.Context, req *UpdateAboutRequest, opts ...http.CallOption) (rsp *About, err error)
 }
 
@@ -92,6 +117,23 @@ func (c *AboutServiceHTTPClientImpl) GetAbout(ctx context.Context, in *GetAboutR
 	opts = append([]http.CallOption{
 		http.Accept("application/protojson"),
 		http.Operation(OperationAboutServiceGetAbout),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetAdminAbout Includes hidden accounts for authenticated administrators.
+func (c *AboutServiceHTTPClientImpl) GetAdminAbout(ctx context.Context, in *GetAboutRequest, opts ...http.CallOption) (*About, error) {
+	var out About
+	pattern := "/v1/admin/about"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.Operation(OperationAboutServiceGetAdminAbout),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)

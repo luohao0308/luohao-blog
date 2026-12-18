@@ -223,3 +223,7 @@ CAS/历史/恢复的真实隔离MySQL验证入口为 `python3 scripts/test_artic
 NODE_PATH=/path/to/playwright/node_modules node scripts/e2e/browser_ci.cjs
 NODE_PATH=/path/to/playwright/node_modules node scripts/e2e/draft_protection_e2e.cjs
 ```
+
+## 既有问答形象预览
+
+只对已配置形象的本地预览运行 `BLOG_E2E_BASE_URL=http://127.0.0.1:14965 node scripts/e2e/mascot_preview.cjs`。启动前由预览环境提供同源媒体路径，并设置 Nuxt 运行时变量 `NUXT_PUBLIC_CHAT_MASCOT_SRC`。配置路径不包含素材，服务必须能返回实际图片。检查桌面与手机画布尺寸、帧变化和问答弹窗，不发送聊天请求。普通 CI 无素材时继续覆盖文字按钮。

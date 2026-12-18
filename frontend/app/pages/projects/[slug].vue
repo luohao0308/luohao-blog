@@ -28,10 +28,14 @@ const sections = computed(() => {
     return { title: title!.replace(/^## /, ''), paragraphs: body.join('\n').trim().split('\n\n') }
   })
 })
+const kind = computed(() => projectKind(project.value))
+const demoURL = computed(() => safePortfolioHref(project.value.demo_url))
 const repoURL = computed(() => safePortfolioHref(project.value.repo_url))
 const liveURL = computed(() => safePortfolioHref(project.value.live_url))
 const hasCaseDetails = computed(() => Boolean(project.value.problem || project.value.approach || project.value.outcome))
-const { data: publishedArticles, error: articleError, refresh: refreshArticles } = await usePublishedArticles()
+const [{ data: publishedArticles, error: articleError, refresh: refreshArticles }, { data: updates }] = await Promise.all([
+  usePublishedArticles(), useMoments(3, slug.value),
+])
 const hasArticleRelation = computed(() => Boolean(projectArticleSlugs[slug.value]?.length))
 const relatedArticles = computed(() => (publishedArticles.value ?? []).filter(article => article.status === 2 && projectArticleSlugs[slug.value]?.includes(article.slug)))
 
@@ -60,16 +64,17 @@ usePageSeo({
       <div class="flex flex-wrap items-start justify-between gap-5">
         <div class="flex min-w-0 items-start gap-4">
           <div class="min-w-0">
-            <p class="text-xs text-[#3c5d85] dark:text-blue-300">{{ project.role }} · {{ project.year }}</p>
+            <p class="text-xs text-[#3c5d85] dark:text-blue-300">{{ [kind && projectKinds[kind], project.stage && projectStages[project.stage], project.role, project.year].filter(Boolean).join(' · ') }}</p>
             <h1 tabindex="-1" class="mt-2 break-words text-3xl font-medium text-slate-800 dark:text-slate-100">{{ project.name }}</h1>
           </div>
         </div>
 
       </div>
       <p class="max-w-2xl text-base leading-8 text-slate-600 dark:text-slate-400">{{ project.summary }}</p>
-      <div v-if="repoURL || liveURL" class="flex flex-wrap gap-3">
+      <div v-if="repoURL || liveURL || demoURL" class="flex flex-wrap gap-3">
+        <a v-if="demoURL" data-action="demo" :href="demoURL" target="_blank" rel="noopener noreferrer" class="detail-button">观看演示 ↗</a>
         <a v-if="repoURL" :href="repoURL" target="_blank" rel="noopener" class="detail-button detail-button-primary">查看源码 ↗</a>
-        <a v-if="liveURL" :href="liveURL" target="_blank" rel="noopener" class="detail-button">在线体验 ↗</a>
+        <a v-if="liveURL" data-action="live" :href="liveURL" target="_blank" rel="noopener" class="detail-button">在线体验 ↗</a>
       </div>
     </header>
 
@@ -108,6 +113,10 @@ usePageSeo({
 
 
 
+    <section v-if="updates?.moments.length" aria-label="项目动态">
+      <h2 class="mb-4 text-lg font-medium">项目动态</h2>
+      <MomentList :items="updates.moments" :current-project="slug" />
+    </section>
     <section v-if="relatedArticles.length || (hasArticleRelation && articleError)" class="space-y-4" aria-label="项目相关文章">
       <h2 class="text-lg font-medium text-slate-800 dark:text-slate-100">相关文章</h2>
       <p v-if="articleError" role="alert" class="text-sm text-slate-500 dark:text-slate-400">
@@ -127,7 +136,7 @@ usePageSeo({
       <NuxtLink to="/projects" class="detail-button">← 返回作品集</NuxtLink>
       <div v-if="repoURL || liveURL" class="flex flex-wrap gap-3">
         <a v-if="repoURL" :href="repoURL" target="_blank" rel="noopener" class="detail-button detail-button-primary">查看源码 ↗</a>
-        <a v-if="liveURL" :href="liveURL" target="_blank" rel="noopener" class="detail-button">在线体验 ↗</a>
+        <a v-if="liveURL" data-action="live" :href="liveURL" target="_blank" rel="noopener" class="detail-button">在线体验 ↗</a>
       </div>
     </footer>
   </article>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePublicCategories } from '~/composables/useCategories'
 
-usePageSeo({ title: '分类', description: '按主题分类浏览 luohao-blog 的公开技术文章。' })
+usePageSeo({ title: '分类', description: '按主题分类浏览 MakerHao 的公开技术文章。' })
 
 const { data, status, error, refresh } = await usePublicCategories()
 const categories = computed(() =>

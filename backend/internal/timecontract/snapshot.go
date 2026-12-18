@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"maps"
 	"sort"
 	"strings"
 )
@@ -82,7 +83,27 @@ func capture(ctx context.Context, q queryer, offset int, lock bool) (Snapshot, e
 	}
 	e = rows.Err()
 	_ = rows.Close()
-	if e != nil || Hash(seenTS) != Hash(timestampColumns) {
+	versions, err := q.QueryContext(ctx, "SELECT version FROM schema_migrations")
+	if err != nil {
+		return out, ErrContract
+	}
+	var version uint64
+	validVersion := versions.Next() && versions.Scan(&version) == nil && !versions.Next() && versions.Err() == nil
+	_ = versions.Close()
+	if !validVersion || (version != 20 && !supportsUTC(version)) {
+		return out, ErrContract
+	}
+	expectedTS := timestampColumns
+	tableCount := 15
+	if version >= 22 {
+		if offset != 0 {
+			return out, ErrContract
+		}
+		expectedTS = maps.Clone(timestampColumns)
+		expectedTS["moments"] = []string{"created_at", "updated_at", "published_at"}
+		tableCount++
+	}
+	if e != nil || Hash(seenTS) != Hash(expectedTS) {
 		return out, ErrContract
 	}
 
@@ -137,7 +158,7 @@ func capture(ctx context.Context, q queryer, offset int, lock bool) (Snapshot, e
 		}
 	}
 	out.SchemaDigest = Hash(schema)
-	if len(cols) != 15 {
+	if len(cols) != tableCount {
 		return out, ErrContract
 	}
 	names := []string{}
@@ -146,10 +167,10 @@ func capture(ctx context.Context, q queryer, offset int, lock bool) (Snapshot, e
 	}
 	sort.Strings(names)
 	for _, t := range names {
-		if _, ok := timestampColumns[t]; !ok && t != "wechat_comment_checks" && t != "article_tags" {
+		if _, ok := expectedTS[t]; !ok && t != "wechat_comment_checks" && t != "article_tags" {
 			return out, ErrContract
 		}
-		ts, before, after, protect := timestampColumns[t], []string{}, []string{}, []string{}
+		ts, before, after, protect := expectedTS[t], []string{}, []string{}, []string{}
 		isTS := map[string]bool{}
 		for _, c := range ts {
 			if types[t+"."+c] != "timestamp" {

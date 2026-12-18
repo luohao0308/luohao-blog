@@ -16,8 +16,8 @@ const canonicalUrl = computed(() => siteURL(publicOrigin, route.path === '/' ? '
 const defaultImage = siteURL(publicOrigin, DEFAULT_SEO_IMAGE)
 
 useHead(() => ({
-  title: 'luohao-blog',
-  titleTemplate: (title) => (title === 'luohao-blog' ? title : `${title} · luohao-blog`),
+  title: 'MakerHao',
+  titleTemplate: (title) => (title === 'MakerHao' ? title : `${title} · MakerHao`),
   htmlAttrs: { lang: 'zh-CN' },
   script: [{ innerHTML: themeScript }, { innerHTML: HOME_ENTRANCE_BOOT_SCRIPT }],
   link: isPrivatePage.value
@@ -29,15 +29,15 @@ useHead(() => ({
 }))
 
 useSeoMeta({
-  title: 'luohao-blog',
+  title: 'MakerHao',
   description: DEFAULT_SEO_DESCRIPTION,
-  ogTitle: 'luohao-blog',
+  ogTitle: 'MakerHao',
   ogDescription: DEFAULT_SEO_DESCRIPTION,
   ogType: 'website',
   ogUrl: () => isPrivatePage.value ? undefined : canonicalUrl.value,
   ogImage: defaultImage || undefined,
   twitterCard: 'summary_large_image',
-  twitterTitle: 'luohao-blog',
+  twitterTitle: 'MakerHao',
   twitterDescription: DEFAULT_SEO_DESCRIPTION,
   twitterImage: defaultImage || undefined,
 })

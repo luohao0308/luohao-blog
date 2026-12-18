@@ -19,8 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AboutService_GetAbout_FullMethodName    = "/blog.v1.AboutService/GetAbout"
-	AboutService_UpdateAbout_FullMethodName = "/blog.v1.AboutService/UpdateAbout"
+	AboutService_GetAbout_FullMethodName      = "/blog.v1.AboutService/GetAbout"
+	AboutService_GetAdminAbout_FullMethodName = "/blog.v1.AboutService/GetAdminAbout"
+	AboutService_UpdateAbout_FullMethodName   = "/blog.v1.AboutService/UpdateAbout"
 )
 
 // AboutServiceClient is the client API for AboutService service.
@@ -28,6 +29,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AboutServiceClient interface {
 	GetAbout(ctx context.Context, in *GetAboutRequest, opts ...grpc.CallOption) (*About, error)
+	// Includes hidden accounts for authenticated administrators.
+	GetAdminAbout(ctx context.Context, in *GetAboutRequest, opts ...grpc.CallOption) (*About, error)
 	UpdateAbout(ctx context.Context, in *UpdateAboutRequest, opts ...grpc.CallOption) (*About, error)
 }
 
@@ -49,6 +52,16 @@ func (c *aboutServiceClient) GetAbout(ctx context.Context, in *GetAboutRequest, 
 	return out, nil
 }
 
+func (c *aboutServiceClient) GetAdminAbout(ctx context.Context, in *GetAboutRequest, opts ...grpc.CallOption) (*About, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(About)
+	err := c.cc.Invoke(ctx, AboutService_GetAdminAbout_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *aboutServiceClient) UpdateAbout(ctx context.Context, in *UpdateAboutRequest, opts ...grpc.CallOption) (*About, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(About)
@@ -64,6 +77,8 @@ func (c *aboutServiceClient) UpdateAbout(ctx context.Context, in *UpdateAboutReq
 // for forward compatibility.
 type AboutServiceServer interface {
 	GetAbout(context.Context, *GetAboutRequest) (*About, error)
+	// Includes hidden accounts for authenticated administrators.
+	GetAdminAbout(context.Context, *GetAboutRequest) (*About, error)
 	UpdateAbout(context.Context, *UpdateAboutRequest) (*About, error)
 	mustEmbedUnimplementedAboutServiceServer()
 }
@@ -77,6 +92,9 @@ type UnimplementedAboutServiceServer struct{}
 
 func (UnimplementedAboutServiceServer) GetAbout(context.Context, *GetAboutRequest) (*About, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetAbout not implemented")
+}
+func (UnimplementedAboutServiceServer) GetAdminAbout(context.Context, *GetAboutRequest) (*About, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetAdminAbout not implemented")
 }
 func (UnimplementedAboutServiceServer) UpdateAbout(context.Context, *UpdateAboutRequest) (*About, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateAbout not implemented")
@@ -120,6 +138,24 @@ func _AboutService_GetAbout_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AboutService_GetAdminAbout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAboutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AboutServiceServer).GetAdminAbout(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AboutService_GetAdminAbout_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AboutServiceServer).GetAdminAbout(ctx, req.(*GetAboutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AboutService_UpdateAbout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UpdateAboutRequest)
 	if err := dec(in); err != nil {
@@ -148,6 +184,10 @@ var AboutService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetAbout",
 			Handler:    _AboutService_GetAbout_Handler,
+		},
+		{
+			MethodName: "GetAdminAbout",
+			Handler:    _AboutService_GetAdminAbout_Handler,
 		},
 		{
 			MethodName: "UpdateAbout",

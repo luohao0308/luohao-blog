@@ -12,6 +12,8 @@ export default defineEventHandler((event) => {
     'Disallow: /admin',
     'Disallow: /preview',
     'Disallow: /api/',
+    'Allow: /api/v1/assets/media/',
+    'Allow: /api/v1/assets/avatars/',
     'Disallow: /health',
     'Disallow: /login',
     'Disallow: /register',

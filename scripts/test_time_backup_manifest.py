@@ -18,6 +18,15 @@ def dump(extra=b'', version=20):
             + extra + b'/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;\n')
 
 
+MARKER = (b'CREATE TABLE `time_contract` (\n `id` int\n) ENGINE=InnoDB;\n'
+          b'INSERT INTO `time_contract` (`id`) VALUES (1);\n')
+MOMENTS = b'CREATE TABLE `moments` (\n `id` int\n) ENGINE=InnoDB;\n'
+
+
+PROJECTS = (b'CREATE TABLE `projects` (\n  `kind` varchar(16),\n  `stage` varchar(16),\n'
+            b'  `demo_url` varchar(512)\n) ENGINE=InnoDB;\n')
+
+
 class ManifestTests(unittest.TestCase):
     def inspect(self, content):
         with tempfile.TemporaryDirectory() as directory:
@@ -31,6 +40,32 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(result['source_schema_version'], 20)
         self.assertEqual([x['rows'] for x in result['tables']], [1, 0, 1])
         self.inspect(dump(b'INSERT INTO `content` (`id`, `body`) VALUES (1,NULL);\n'))
+
+    def test_moments_schema_requires_matching_table_and_utc_marker(self):
+        snapshot = dump(MARKER + MOMENTS, version=22)
+        actual = self.inspect(snapshot)
+        self.assertEqual(actual['source_schema_version'], 22)
+        self.assertEqual(next(t['rows'] for t in actual['tables'] if t['name'] == 'moments'), 0)
+        populated = self.inspect(dump(MARKER + MOMENTS + b'INSERT INTO `moments` (`id`) VALUES (1);\n', version=22))
+        with self.assertRaises(ValueError):
+            m.compare(actual, populated)
+        for invalid in [dump(MARKER, version=22), dump(MOMENTS, version=22),
+                        dump(MARKER + MOMENTS, version=21), dump(MOMENTS, version=20),
+                        dump(MARKER + MOMENTS, version=23), snapshot.replace(b'(22,0)', b'(22,1)')]:
+            with self.subTest(data=invalid), self.assertRaises(ValueError):
+                self.inspect(invalid)
+
+    def test_showcase_requires_all_three_project_columns_in_version_23_only(self):
+        snapshot = dump(MARKER + MOMENTS + PROJECTS, version=23)
+        self.assertEqual(self.inspect(snapshot)['source_schema_version'], 23)
+        for field in (b'`kind`', b'`stage`', b'`demo_url`'):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.inspect(snapshot.replace(field, b'`old_field`'))
+        for invalid in [dump(MARKER + PROJECTS, version=23), dump(MOMENTS + PROJECTS, version=23),
+                        snapshot.replace(b'(23,0)', b'(22,0)'), snapshot.replace(b'(23,0)', b'(24,0)'),
+                        snapshot.replace(b'(23,0)', b'(23,1)')]:
+            with self.subTest(data=invalid), self.assertRaises(ValueError):
+                self.inspect(invalid)
 
     def test_truncation_dirty_and_extended_insert_refused(self):
         for data in [dump()[:-20], dump(version=22), dump(b'INSERT INTO `content` (`id`, `body`) VALUES (1,NULL),(2,NULL);\n'), dump(b'INSERT INTO `missing` (`id`) VALUES (1);\n')]:
@@ -65,7 +100,7 @@ class ManifestTests(unittest.TestCase):
         old = self.inspect(dump())
         with self.assertRaises(ValueError):
             self.inspect(dump(b'CREATE TABLE `time_contract` (\n `id` int\n) ENGINE=InnoDB;\n'))
-        extra = self.inspect(dump(b'CREATE TABLE `time_contract` (\n `id` int\n) ENGINE=InnoDB;\nINSERT INTO `time_contract` (`id`) VALUES (1);\n', version=21))
+        extra = self.inspect(dump(MARKER, version=21))
         with self.assertRaises(ValueError):
             m.compare(old, extra)
         changed = self.inspect(dump(b'INSERT INTO `content` (`id`, `body`) VALUES (1,NULL);\n'))

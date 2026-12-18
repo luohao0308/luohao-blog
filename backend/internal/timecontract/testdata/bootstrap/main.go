@@ -29,7 +29,7 @@ func main() {
 	defer func() { _ = db.Close() }()
 	var v int
 	var dirty bool
-	if db.QueryRow("SELECT version,dirty FROM schema_migrations").Scan(&v, &dirty) != nil || v != 21 || dirty {
+	if db.QueryRow("SELECT version,dirty FROM schema_migrations").Scan(&v, &dirty) != nil || (v != 21 && v != 22 && v != 23) || dirty {
 		os.Exit(3)
 	}
 	snap, e := tc.Capture(ctx, db)

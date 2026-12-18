@@ -27,7 +27,7 @@ async function main() {
       if (js && motion === 'no-preference') {
         await page.waitForFunction(() => {
           const h = document.querySelector('.about-focus-story h1')
-          return h?.dataset.animation === 'focus' && Number(getComputedStyle(h).opacity) > 0 && Number(getComputedStyle(h).opacity) < 1 && getComputedStyle(h).filter !== 'none'
+          return h?.dataset.animation === 'focus' && Number(getComputedStyle(h).opacity) > 0 && getComputedStyle(h).filter === 'none'
         })
         for (let i = 0; i < count; i++) {
           await items.nth(i).evaluate(n => n.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -61,7 +61,7 @@ async function main() {
     for (const route of ['/posts', '/projects']) {
       await page.goto(base + route); await page.locator('.media-feed').waitFor()
       assert.equal(await page.locator('main').evaluate(n => n.getBoundingClientRect().width), 1024)
-      assert.equal(await page.locator('.media-feed').evaluate(n => getComputedStyle(n).gridTemplateColumns.split(' ').length), 4)
+      assert.equal(await page.locator('.media-feed').evaluate(n => getComputedStyle(n).gridTemplateColumns.split(' ').length), route === '/projects' ? 3 : 4)
     }
     await page.goto(base + '/about')
     const email = page.locator('.contact-button[href^="mailto:"]')

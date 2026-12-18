@@ -18,17 +18,40 @@ var _ = new(context.Context)
 const _ = http.SupportPackageIsVersion3
 
 const OperationChatServiceChat = "/blog.v1.ChatService/Chat"
+const OperationChatServiceCreatorDraft = "/blog.v1.ChatService/CreatorDraft"
 
 type ChatServiceHTTPServer interface {
 	// Chat Chat answers one question with citations. Rate limited per client IP.
 	// Returns INVALID_ARGUMENT when the query is empty or too long.
 	// Returns UNAVAILABLE when the LLM side is not configured.
 	Chat(context.Context, *ChatRequest) (*ChatReply, error)
+	// CreatorDraft Administrator only. Generates a draft without saving or publishing it.
+	CreatorDraft(context.Context, *CreatorDraftRequest) (*CreatorDraftReply, error)
 }
 
 func RegisterChatServiceHTTPServer(s *http.Server, srv ChatServiceHTTPServer) {
 	r := s.Route("/")
+	r.Handle("POST", "/v1/admin/creator/draft", _ChatService_CreatorDraft0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/chat", _ChatService_Chat0_HTTP_Handler(srv))
+}
+
+func _ChatService_CreatorDraft0_HTTP_Handler(srv ChatServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in CreatorDraftRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationChatServiceCreatorDraft)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.CreatorDraft(ctx, req.(*CreatorDraftRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*CreatorDraftReply)
+		return ctx.Result(200, reply)
+	}
 }
 
 func _ChatService_Chat0_HTTP_Handler(srv ChatServiceHTTPServer) func(ctx http.Context) error {
@@ -55,6 +78,8 @@ type ChatServiceHTTPClient interface {
 	// Returns INVALID_ARGUMENT when the query is empty or too long.
 	// Returns UNAVAILABLE when the LLM side is not configured.
 	Chat(ctx context.Context, req *ChatRequest, opts ...http.CallOption) (rsp *ChatReply, err error)
+	// CreatorDraft Administrator only. Generates a draft without saving or publishing it.
+	CreatorDraft(ctx context.Context, req *CreatorDraftRequest, opts ...http.CallOption) (rsp *CreatorDraftReply, err error)
 }
 
 type ChatServiceHTTPClientImpl struct {
@@ -76,6 +101,24 @@ func (c *ChatServiceHTTPClientImpl) Chat(ctx context.Context, in *ChatRequest, o
 		http.Accept("application/protojson"),
 		http.ContentType("application/protojson"),
 		http.Operation(OperationChatServiceChat),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CreatorDraft Administrator only. Generates a draft without saving or publishing it.
+func (c *ChatServiceHTTPClientImpl) CreatorDraft(ctx context.Context, in *CreatorDraftRequest, opts ...http.CallOption) (*CreatorDraftReply, error) {
+	var out CreatorDraftReply
+	pattern := "/v1/admin/creator/draft"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationChatServiceCreatorDraft),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)

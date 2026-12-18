@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package blog.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/luohao0308/luohao-blog/backend/api/blog/v1;v1";
+
+service MomentService {
+  rpc ListMoments(ListMomentsRequest) returns (MomentSet) {
+    option (google.api.http) = {get: "/v1/moments/list"};
+  }
+  rpc ListAdminMoments(ListMomentsRequest) returns (MomentSet) {
+    option (google.api.http) = {get: "/v1/admin/moments/list"};
+  }
+  rpc CreateMoment(CreateMomentRequest) returns (Moment) {
+    option (google.api.http) = {post: "/v1/admin/moments" body: "moment"};
+  }
+  rpc UpdateMoment(UpdateMomentRequest) returns (Moment) {
+    option (google.api.http) = {put: "/v1/admin/moments/{moment.id}" body: "moment"};
+  }
+}
+
+message Moment {
+  string id = 1;
+  string content = 2;
+  repeated string images = 3;
+  string link_url = 4;
+  string article_slug = 5;
+  string project_slug = 6;
+  bool published = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  google.protobuf.Timestamp published_at = 10;
+  // Echo the admin read token on update. Stale content returns HTTP 409.
+  string etag = 11;
+}
+message ListMomentsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  string project_slug = 3;
+}
+message MomentSet {
+  repeated Moment moments = 1;
+  string next_page_token = 2;
+}
+message CreateMomentRequest { Moment moment = 1; }
+message UpdateMomentRequest { Moment moment = 1; }

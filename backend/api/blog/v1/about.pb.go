@@ -132,6 +132,8 @@ type AboutContact struct {
 	Label         string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
 	Href          string                 `protobuf:"bytes,2,opt,name=href,proto3" json:"href,omitempty"`
 	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	Hidden        bool                   `protobuf:"varint,4,opt,name=hidden,proto3" json:"hidden,omitempty"`
+	QrCode        string                 `protobuf:"bytes,5,opt,name=qr_code,json=qrCode,proto3" json:"qr_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -183,6 +185,20 @@ func (x *AboutContact) GetHref() string {
 func (x *AboutContact) GetText() string {
 	if x != nil {
 		return x.Text
+	}
+	return ""
+}
+
+func (x *AboutContact) GetHidden() bool {
+	if x != nil {
+		return x.Hidden
+	}
+	return false
+}
+
+func (x *AboutContact) GetQrCode() string {
+	if x != nil {
+		return x.QrCode
 	}
 	return ""
 }
@@ -252,8 +268,10 @@ type About struct {
 	Contacts            []*AboutContact        `protobuf:"bytes,9,rep,name=contacts,proto3" json:"contacts,omitempty"`
 	RepresentativeLinks []*AboutLink           `protobuf:"bytes,10,rep,name=representative_links,json=representativeLinks,proto3" json:"representative_links,omitempty"`
 	UpdatedAt           *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Echo the admin read token on update. Stale content returns HTTP 409.
+	Etag          string `protobuf:"bytes,12,opt,name=etag,proto3" json:"etag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *About) Reset() {
@@ -363,6 +381,13 @@ func (x *About) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *About) GetEtag() string {
+	if x != nil {
+		return x.Etag
+	}
+	return ""
+}
+
 type GetAboutRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -400,10 +425,12 @@ func (*GetAboutRequest) Descriptor() ([]byte, []int) {
 }
 
 type UpdateAboutRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	About         *About                 `protobuf:"bytes,1,opt,name=about,proto3" json:"about,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	About *About                 `protobuf:"bytes,1,opt,name=about,proto3" json:"about,omitempty"`
+	// Required to replace contacts when hidden entries or QR codes are configured.
+	ReplaceContacts bool `protobuf:"varint,2,opt,name=replace_contacts,json=replaceContacts,proto3" json:"replace_contacts,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateAboutRequest) Reset() {
@@ -443,6 +470,13 @@ func (x *UpdateAboutRequest) GetAbout() *About {
 	return nil
 }
 
+func (x *UpdateAboutRequest) GetReplaceContacts() bool {
+	if x != nil {
+		return x.ReplaceContacts
+	}
+	return false
+}
+
 var File_blog_v1_about_proto protoreflect.FileDescriptor
 
 const file_blog_v1_about_proto_rawDesc = "" +
@@ -453,14 +487,16 @@ const file_blog_v1_about_proto_rawDesc = "" +
 	"\x05items\x18\x02 \x03(\tR\x05items\"<\n" +
 	"\x12AboutTimelineEntry\x12\x12\n" +
 	"\x04year\x18\x01 \x01(\tR\x04year\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"L\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"}\n" +
 	"\fAboutContact\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x12\n" +
 	"\x04href\x18\x02 \x01(\tR\x04href\x12\x12\n" +
-	"\x04text\x18\x03 \x01(\tR\x04text\"5\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x16\n" +
+	"\x06hidden\x18\x04 \x01(\bR\x06hidden\x12\x17\n" +
+	"\aqr_code\x18\x05 \x01(\tR\x06qrCode\"5\n" +
 	"\tAboutLink\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x12\n" +
-	"\x04href\x18\x02 \x01(\tR\x04href\"\xc7\x03\n" +
+	"\x04href\x18\x02 \x01(\tR\x04href\"\xdb\x03\n" +
 	"\x05About\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -474,12 +510,15 @@ const file_blog_v1_about_proto_rawDesc = "" +
 	"\x14representative_links\x18\n" +
 	" \x03(\v2\x12.blog.v1.AboutLinkR\x13representativeLinks\x129\n" +
 	"\n" +
-	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x11\n" +
-	"\x0fGetAboutRequest\"?\n" +
+	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x12\n" +
+	"\x04etag\x18\f \x01(\tR\x04etag\"\x11\n" +
+	"\x0fGetAboutRequest\"j\n" +
 	"\x12UpdateAboutRequest\x12)\n" +
-	"\x05about\x18\x01 \x01(\v2\x0e.blog.v1.AboutB\x03\xe0A\x02R\x05about2\xb3\x01\n" +
+	"\x05about\x18\x01 \x01(\v2\x0e.blog.v1.AboutB\x03\xe0A\x02R\x05about\x12)\n" +
+	"\x10replace_contacts\x18\x02 \x01(\bR\x0freplaceContacts2\x87\x02\n" +
 	"\fAboutService\x12G\n" +
-	"\bGetAbout\x12\x18.blog.v1.GetAboutRequest\x1a\x0e.blog.v1.About\"\x11\x82\xd3\xe4\x93\x02\v\x12\t/v1/about\x12Z\n" +
+	"\bGetAbout\x12\x18.blog.v1.GetAboutRequest\x1a\x0e.blog.v1.About\"\x11\x82\xd3\xe4\x93\x02\v\x12\t/v1/about\x12R\n" +
+	"\rGetAdminAbout\x12\x18.blog.v1.GetAboutRequest\x1a\x0e.blog.v1.About\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/admin/about\x12Z\n" +
 	"\vUpdateAbout\x12\x1b.blog.v1.UpdateAboutRequest\x1a\x0e.blog.v1.About\"\x1e\x82\xd3\xe4\x93\x02\x18:\x05about\x1a\x0f/v1/admin/aboutBb\n" +
 	"\x18io.grpc.examples.blog.v1B\n" +
 	"AboutProtoP\x01Z8github.com/luohao0308/luohao-blog/backend/api/blog/v1;v1b\x06proto3"
@@ -515,11 +554,13 @@ var file_blog_v1_about_proto_depIdxs = []int32{
 	7, // 4: blog.v1.About.updated_at:type_name -> google.protobuf.Timestamp
 	4, // 5: blog.v1.UpdateAboutRequest.about:type_name -> blog.v1.About
 	5, // 6: blog.v1.AboutService.GetAbout:input_type -> blog.v1.GetAboutRequest
-	6, // 7: blog.v1.AboutService.UpdateAbout:input_type -> blog.v1.UpdateAboutRequest
-	4, // 8: blog.v1.AboutService.GetAbout:output_type -> blog.v1.About
-	4, // 9: blog.v1.AboutService.UpdateAbout:output_type -> blog.v1.About
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
+	5, // 7: blog.v1.AboutService.GetAdminAbout:input_type -> blog.v1.GetAboutRequest
+	6, // 8: blog.v1.AboutService.UpdateAbout:input_type -> blog.v1.UpdateAboutRequest
+	4, // 9: blog.v1.AboutService.GetAbout:output_type -> blog.v1.About
+	4, // 10: blog.v1.AboutService.GetAdminAbout:output_type -> blog.v1.About
+	4, // 11: blog.v1.AboutService.UpdateAbout:output_type -> blog.v1.About
+	9, // [9:12] is the sub-list for method output_type
+	6, // [6:9] is the sub-list for method input_type
 	6, // [6:6] is the sub-list for extension type_name
 	6, // [6:6] is the sub-list for extension extendee
 	0, // [0:6] is the sub-list for field type_name

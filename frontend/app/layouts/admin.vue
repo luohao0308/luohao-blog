@@ -93,18 +93,21 @@ async function onLogout() {
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
               <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
                 <NuxtLink to="/" class="text-lg font-bold tracking-tight">
-                  luohao<span class="text-[var(--accent)]">.blog</span>
+                  Maker<span class="text-[var(--accent)]">Hao</span>
                 </NuxtLink>
                 <span class="text-sm text-[var(--text-muted)] tabular-nums">管理后台</span>
                 <NuxtLink to="/admin/posts" class="text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                   文章管理
                 </NuxtLink>
+                <NuxtLink to="/admin/creator" class="text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]">创作者工作台</NuxtLink>
+                <NuxtLink to="/admin/moments" class="text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]">动态管理</NuxtLink>
                 <NuxtLink to="/admin/categories" class="text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                   分类管理
                 </NuxtLink>
                 <NuxtLink to="/admin/projects" class="text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                   项目管理
                 </NuxtLink>
+                <NuxtLink to="/admin/analytics" class="text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]">流量分析</NuxtLink>
                 <NuxtLink to="/admin/about" class="text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                   关于页管理
                 </NuxtLink>

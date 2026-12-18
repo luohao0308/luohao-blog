@@ -1,6 +1,9 @@
 import type { ArticleTimestamp } from '~/composables/useArticles'
 
 export interface Project {
+  kind?: ProjectKind | ''
+  stage?: ProjectStage | ''
+  demo_url?: string
   id?: string
   slug: string
   name: string
@@ -40,6 +43,8 @@ export interface AboutTimeline {
 }
 
 export interface AboutContact {
+  hidden?: boolean
+  qr_code?: string
   label: string
   href: string
   text: string
@@ -51,6 +56,7 @@ export interface AboutLink {
 }
 
 export interface AboutProfile {
+  etag?: string
   id?: string
   name: string
   headline: string
@@ -105,15 +111,30 @@ export async function useProjectBySlug(slug: string) {
   return result
 }
 
-export async function useAboutProfile() {
-  const nuxtApp = useNuxtApp()
-  const result = await useFetch<AboutProfile>('/api/v1/about', {
+export function publicContacts(items: AboutContact[] = []) {
+  return items.flatMap((item) => {
+    if (item.hidden || !item.label?.trim()) return []
+    const href = safePortfolioHref(item.href, true)
+    const qr = item.qr_code ?? ''
+    const qr_code = /^\/v1\/assets\/media\/[0-9a-f]{32}\.(?:jpg|png|webp)$/.test(qr) ? qr : ''
+    if (!href && !qr_code) return []
+    return [{ ...item, href, qr_code }]
+  })
+}
+
+export function useAboutProfile() {
+  return useFetch<AboutProfile>('/api/v1/about', {
     key: 'about-profile',
     cache: 'no-store',
-    getCachedData: (key, nuxtApp) => nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined,
+    timeout: 2500,
+    retry: 0,
   })
-  if (import.meta.client && !nuxtApp.isHydrating) await result.refresh()
-  return result
+}
+
+export function useSiteProfile() {
+  const profile = inject<Awaited<ReturnType<typeof useAboutProfile>>>('site-profile')
+  if (!profile) throw new Error('Missing site profile provider')
+  return profile
 }
 
 export function useAdminPortfolio() {
@@ -139,16 +160,17 @@ export function useAdminPortfolio() {
   const createProject = (project: Project) => authFetch<Project>('/api/v1/admin/projects', { method: 'POST', body: project })
   const updateProject = (project: Project) => authFetch<Project>(`/api/v1/admin/projects/${encodeURIComponent(project.slug)}`, {
     method: 'PUT',
-    query: { update_mask: 'name,summary,description,stack,role,repo_url,live_url,emoji,year,featured,cover_url,screenshots,problem,approach,outcome,published,sort' },
+    query: { update_mask: 'name,summary,description,stack,role,repo_url,live_url,emoji,year,featured,cover_url,screenshots,problem,approach,outcome,published,sort,kind,stage,demo_url' },
     body: project,
   })
   const unpublishProject = (slug: string) => authFetch(`/api/v1/admin/projects/${encodeURIComponent(slug)}`, { method: 'DELETE' })
-  const getAbout = () => authFetch<AboutProfile>('/api/v1/about')
-  const updateAbout = (about: AboutProfile) => authFetch<AboutProfile>('/api/v1/admin/about', {
+  const getAbout = () => authFetch<AboutProfile>('/api/v1/admin/about')
+  const updateAbout = (about: AboutProfile) => authFetch<AboutProfile>('/api/v1/admin/about?replace_contacts=true', {
     method: 'PUT',
     // GET metadata is read-only; its RFC3339 updated_at is not an editable
     // field and cannot be decoded by the message-field request binding.
     body: {
+      etag: about.etag,
       name: about.name,
       headline: about.headline,
       intro: about.intro,
@@ -169,8 +191,9 @@ export function safePortfolioHref(value?: string | null, allowMailto = false): s
   if (!href || /[\r\n]/.test(href)) return ''
   try {
     const url = new URL(href)
+    if (url.username || url.password || /%0[ad]/i.test(href)) return ''
     if (url.protocol === 'http:' || url.protocol === 'https:') return href
-    if (allowMailto && url.protocol === 'mailto:' && /^[^\s@]+@[^\s@]+$/.test(url.pathname)) return href
+    if (allowMailto && url.protocol === 'mailto:' && !url.search && !url.hash && /^[^\s@]+@[^\s@]+$/.test(url.pathname)) return href
   }
   catch {
     return ''

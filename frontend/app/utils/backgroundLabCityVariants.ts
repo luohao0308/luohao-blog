@@ -27,7 +27,7 @@ export function businessCityViewport(w: number, h: number, layout: 'background' 
 export function businessCitySunPosition(w: number, h: number, layout: 'background' | 'hero' = 'background') {
   return { x: w * .87, y: layout === 'hero' ? Math.max(32, h * .14) : h * (w < 600 ? .51 : .3) }
 }
-function painter(ctx: Context, w: number, h: number, pointer: LabPointer, worldWidth = 920, layout: 'background' | 'hero' = 'background') {
+function painter(ctx: Context, w: number, h: number, pointer: LabPointer, worldWidth = 920, layout: 'background' | 'hero' = 'background', dark = false) {
   const scale = w < 600 ? w * .9 / worldWidth : Math.min(w * .66 / worldWidth, h * .83 / 720)
   const centerX = w < 600 ? w * .5 : worldWidth >= 1080 ? Math.min(w * .69, w - worldWidth * .52 * scale - 18) : w * .69
   const viewport = worldWidth === 1240 ? businessCityViewport(w, h, layout) : { centerX, centerY: h * (w < 600 ? .67 : .63), scale }
@@ -41,35 +41,38 @@ function painter(ctx: Context, w: number, h: number, pointer: LabPointer, worldW
   }
   const plane = (x: number, y: number, width: number, depth: number, z: number, color: string) => poly([p(x, y, z), p(x + width, y, z), p(x + width, y + depth, z), p(x, y + depth, z)], color)
   const block = (x: number, y: number, width: number, depth: number, z: number, height: number, warm = false, windows = true) => {
-    poly([p(x, y + depth, z), p(x + width, y + depth, z), p(x + width, y + depth, z + height), p(x, y + depth, z + height)], warm ? '#b5896a' : worldWidth >= 1080 ? '#618276' : '#78988d')
-    poly([p(x + width, y, z), p(x + width, y + depth, z), p(x + width, y + depth, z + height), p(x + width, y, z + height)], warm ? '#d0ad8d' : worldWidth >= 1080 ? '#a4bcae' : '#b1c3b6')
-    plane(x, y, width, depth, z + height, warm ? '#e8d7ba' : '#dfe6d8')
+    const frontColor = dark ? (warm ? '#4a3b3b' : '#22334d') : (warm ? '#b5896a' : worldWidth >= 1080 ? '#618276' : '#78988d')
+    const sideColor = dark ? (warm ? '#634d49' : '#2f4566') : (warm ? '#d0ad8d' : worldWidth >= 1080 ? '#a4bcae' : '#b1c3b6')
+    const roofColor = dark ? (warm ? '#765e57' : '#3c567a') : (warm ? '#e8d7ba' : '#dfe6d8')
+    poly([p(x, y + depth, z), p(x + width, y + depth, z), p(x + width, y + depth, z + height), p(x, y + depth, z + height)], frontColor)
+    poly([p(x + width, y, z), p(x + width, y + depth, z), p(x + width, y + depth, z + height), p(x + width, y, z + height)], sideColor)
+    plane(x, y, width, depth, z + height, roofColor)
     if (windows) for (let floor = 13; floor < height - 7; floor += 17) {
-      for (let column = .15; column < width - .1; column += .29) poly([p(x + column, y + depth + .005, z + floor), p(x + column + .14, y + depth + .005, z + floor), p(x + column + .14, y + depth + .005, z + floor + 7), p(x + column, y + depth + .005, z + floor + 7)], '#f0d9a5')
-      line([p(x + .1, y + depth + .006, z + floor), p(x + width - .1, y + depth + .006, z + floor)], '#cfe0ca88', 2)
-      for (let column = .14; column < depth - .1; column += .3) poly([p(x + width + .005, y + column, z + floor), p(x + width + .005, y + column + .15, z + floor), p(x + width + .005, y + column + .15, z + floor + 7), p(x + width + .005, y + column, z + floor + 7)], '#668d80')
+      for (let column = .15; column < width - .1; column += .29) poly([p(x + column, y + depth + .005, z + floor), p(x + column + .14, y + depth + .005, z + floor), p(x + column + .14, y + depth + .005, z + floor + 7), p(x + column, y + depth + .005, z + floor + 7)], dark ? '#fcd34d' : '#f0d9a5')
+      line([p(x + .1, y + depth + .006, z + floor), p(x + width - .1, y + depth + .006, z + floor)], dark ? '#38bdf844' : '#cfe0ca88', 2)
+      for (let column = .14; column < depth - .1; column += .3) poly([p(x + width + .005, y + column, z + floor), p(x + width + .005, y + column + .15, z + floor), p(x + width + .005, y + column + .15, z + floor + 7), p(x + width + .005, y + column, z + floor + 7)], dark ? '#fbbf24cc' : '#668d80')
     }
   }
   const vehicle = (x: number, y: number, color: string, large = false) => {
     const length = large ? 1.07 : .62, breadth = large ? .43 : .32
-    plane(x + .06, y + .07, length, breadth, 0, '#52705b23')
+    plane(x + .06, y + .07, length, breadth, 0, dark ? '#02061766' : '#52705b23')
     block(x, y, length, breadth, 3, large ? 16 : 11, false, false)
     poly([p(x, y + breadth, 4), p(x + length, y + breadth, 4), p(x + length, y + breadth, large ? 19 : 14), p(x, y + breadth, large ? 19 : 14)], color)
     plane(x + .09, y + .04, length - .18, breadth - .08, large ? 19 : 14, color)
     block(x + length * .2, y + .02, length * .55, breadth - .04, large ? 19 : 14, large ? 9 : 6, false, false)
-    poly([p(x + length * .23, y + breadth - .01, 17), p(x + length * .73, y + breadth - .01, 17), p(x + length * .73, y + breadth - .01, large ? 26 : 19), p(x + length * .23, y + breadth - .01, large ? 26 : 19)], '#567b75')
-    poly([p(x + length * .77, y + .025, large ? 19 : 14), p(x + length * .77, y + breadth - .02, large ? 19 : 14), p(x + length * .77, y + breadth - .02, large ? 27 : 20), p(x + length * .77, y + .025, large ? 27 : 20)], '#7ea19a')
+    poly([p(x + length * .23, y + breadth - .01, 17), p(x + length * .73, y + breadth - .01, 17), p(x + length * .73, y + breadth - .01, large ? 26 : 19), p(x + length * .23, y + breadth - .01, large ? 26 : 19)], dark ? '#38bdf899' : '#567b75')
+    poly([p(x + length * .77, y + .025, large ? 19 : 14), p(x + length * .77, y + breadth - .02, large ? 19 : 14), p(x + length * .77, y + breadth - .02, large ? 27 : 20), p(x + length * .77, y + .025, large ? 27 : 20)], dark ? '#93c5fd99' : '#7ea19a')
     for (const wheel of [.16, .8]) {
       const center = p(x + length * wheel, y + breadth + .01, 4)
-      ctx.fillStyle = '#435d50'; ctx.beginPath(); ctx.ellipse(center[0]!, center[1]!, 4, 5, -.4, 0, TAU); ctx.fill()
-      ctx.fillStyle = '#acb8a1'; ctx.beginPath(); ctx.arc(center[0]!, center[1]!, 1.8, 0, TAU); ctx.fill()
+      ctx.fillStyle = dark ? '#0f172a' : '#435d50'; ctx.beginPath(); ctx.ellipse(center[0]!, center[1]!, 4, 5, -.4, 0, TAU); ctx.fill()
+      ctx.fillStyle = dark ? '#94a3b8' : '#acb8a1'; ctx.beginPath(); ctx.arc(center[0]!, center[1]!, 1.8, 0, TAU); ctx.fill()
     }
   }
   const tree = (x: number, y: number, t: number) => {
     const center = p(x, y), shift = Math.sin(t * .7 + x + y) * 1.5
-    line([center, [center[0]!, center[1]! - 17]], '#8c7b5f', 2)
-    ctx.fillStyle = '#74966b'; ctx.beginPath(); ctx.ellipse(center[0]! + shift, center[1]! - 24, 11, 15, -.2, 0, TAU); ctx.fill()
-    ctx.fillStyle = '#a5ba86'; ctx.beginPath(); ctx.ellipse(center[0]! - 3 + shift, center[1]! - 28, 7, 10, -.2, 0, TAU); ctx.fill()
+    line([center, [center[0]!, center[1]! - 17]], dark ? '#5c5346' : '#8c7b5f', 2)
+    ctx.fillStyle = dark ? '#234c47' : '#74966b'; ctx.beginPath(); ctx.ellipse(center[0]! + shift, center[1]! - 24, 11, 15, -.2, 0, TAU); ctx.fill()
+    ctx.fillStyle = dark ? '#346960' : '#a5ba86'; ctx.beginPath(); ctx.ellipse(center[0]! - 3 + shift, center[1]! - 28, 7, 10, -.2, 0, TAU); ctx.fill()
   }
   return { scale: viewport.scale, p, poly, line, plane, block, vehicle, tree }
 }
@@ -150,52 +153,64 @@ function businessBus(ctx: Context, tools: ReturnType<typeof painter>, sections: 
   }
 }
 
-export function paintBusinessCity(ctx: Context, w: number, h: number, t: number, pointer: LabPointer, interaction?: LabInteraction, options?: { aircraft?: boolean, layout?: 'background' | 'hero' }) {
-  ctx.save(); const tools = painter(ctx, w, h, pointer, 1240, options?.layout)
+export function paintBusinessCity(ctx: Context, w: number, h: number, t: number, pointer: LabPointer, interaction?: LabInteraction, options?: { aircraft?: boolean, layout?: 'background' | 'hero', dark?: boolean }) {
+  const dark = options?.dark ?? (typeof document !== 'undefined' && document.documentElement.classList.contains('dark'))
+  const slabDeep = dark ? '#131f35' : '#c3cebc'
+  const slabTop = dark ? '#1c2b45' : '#d6dfcd'
+  const parkLawn = dark ? '#19323a' : '#cad8b9'
+  const sidewalk = dark ? '#2a3a54' : '#ece9d8'
+  const promenade = dark ? '#273750' : '#e9e3ce'
+  const road = dark ? '#142033' : '#8fa79a'
+  const laneMark = dark ? '#64748b' : '#eee7c9'
+  const crosswalk = dark ? '#94a3b8' : '#f6f0d5'
+  const river = dark ? '#102e46' : '#a9c8bd'
+  const lotPave = dark ? '#23334c' : '#e8e8d6'
+  const gardenLawn = dark ? '#1b363c' : '#c2d3ad'
+  ctx.save(); const tools = painter(ctx, w, h, pointer, 1240, options?.layout, dark)
   const { p, line, plane, block, tree, vehicle } = tools
-  plane(-7.8, -7.2, 15.6, 14.4, -12, '#c3cebc'); plane(-7.8, -7.2, 15.6, 14.4, -3, '#d6dfcd')
-  plane(2.82, 2.35, 4.5, 3.92, -1, '#cad8b9')
+  plane(-7.8, -7.2, 15.6, 14.4, -12, slabDeep); plane(-7.8, -7.2, 15.6, 14.4, -3, slabTop)
+  plane(2.82, 2.35, 4.5, 3.92, -1, parkLawn)
   for (const lane of [-5.2, -2.6, 0, 2.6, 5.2]) {
     const verticalLength = lane === 5.2 ? 8.45 : 12.6
     const halfWalk = lane === 2.6 ? .2 : .43, halfRoad = lane === 2.6 ? .18 : .3
-    plane(lane - halfWalk, -6.3, halfWalk * 2, verticalLength, -.5, '#ece9d8')
-    plane(lane - halfRoad, -6.3, halfRoad * 2, verticalLength, 0, '#8fa79a')
+    plane(lane - halfWalk, -6.3, halfWalk * 2, verticalLength, -.5, sidewalk)
+    plane(lane - halfRoad, -6.3, halfRoad * 2, verticalLength, 0, road)
     const horizontalLength = lane === 2.6 || lane === 5.2 ? 9.3 : 13.4
-    plane(-6.7, lane - .43, horizontalLength, .86, -.5, '#ece9d8')
-    plane(-6.7, lane - .3, horizontalLength, .6, 0, '#8fa79a')
+    plane(-6.7, lane - .43, horizontalLength, .86, -.5, sidewalk)
+    plane(-6.7, lane - .3, horizontalLength, .6, 0, road)
     for (let mark = -5; mark < 5; mark++) {
-      if (lane !== 5.2 || mark < 2) plane(lane - .012, mark + .1, .024, .28, 1, '#eee7c9')
-      if ((lane !== 2.6 && lane !== 5.2) || mark < 2) plane(mark + .1, lane - .012, .28, .024, 1, '#eee7c9')
+      if (lane !== 5.2 || mark < 2) plane(lane - .012, mark + .1, .024, .28, 1, laneMark)
+      if ((lane !== 2.6 && lane !== 5.2) || mark < 2) plane(mark + .1, lane - .012, .28, .024, 1, laneMark)
     }
   }
   // The eastern street turns along the leisure park's north edge, never under its track.
-  plane(2.6, 1.66, 4.1, .68, -.5, '#ece9d8'); plane(2.6, 1.76, 4.1, .48, 0, '#8fa79a')
+  plane(2.6, 1.66, 4.1, .68, -.5, sidewalk); plane(2.6, 1.76, 4.1, .48, 0, road)
   // Connected southern station loop returns the articulated vehicle facing its departure direction.
-  plane(-3.03, 5.2, .86, 1.88, -.5, '#ece9d8'); plane(-2.9, 5.2, .6, 1.88, 0, '#8fa79a')
-  plane(-2.6, 6.27, 2.66, .86, -.5, '#ece9d8'); plane(-2.6, 6.4, 2.66, .6, 0, '#8fa79a')
+  plane(-3.03, 5.2, .86, 1.88, -.5, sidewalk); plane(-2.9, 5.2, .6, 1.88, 0, road)
+  plane(-2.6, 6.27, 2.66, .86, -.5, sidewalk); plane(-2.6, 6.4, 2.66, .6, 0, road)
   // The existing central boulevard continues to the grounded entrance stop.
-  plane(-.43, 6.3, .86, .72, -.5, '#ece9d8')
-  plane(-.3, 6.3, .6, .72, 0, '#8fa79a')
+  plane(-.43, 6.3, .86, .72, -.5, sidewalk)
+  plane(-.3, 6.3, .6, .72, 0, road)
   // The enlarged footprint contains a western waterfront and an eastern civic promenade.
-  plane(-7.65, -7.05, 1.9, 14.1, -1, '#a9c8bd')
-  plane(-5.75, -7.05, .22, 14.1, 0, '#eee4ce')
+  plane(-7.65, -7.05, 1.9, 14.1, -1, river)
+  plane(-5.75, -7.05, .22, 14.1, 0, promenade)
   for (let wave = 0; wave < 12; wave++) {
     const y = -5.8 + wave
-    line([p(-6.53, y, 0), p(-6.12 + Math.sin(t * .5 + wave) * .04, y, 0)], '#e6efda99', 1)
+    line([p(-6.53, y, 0), p(-6.12 + Math.sin(t * .5 + wave) * .04, y, 0)], dark ? '#7dd3fc55' : '#e6efda99', 1)
   }
   // Three overlapping wave bands make the wider river read as moving water.
   for (let band = 0; band < 3; band++) for (let ripple = 0; ripple < 7; ripple++) {
     const y = -6.7 + ripple * 1.95 + ((t * .12 + band * .31) % .8)
     const start = p(-7.5 + band * .28, y, 0), middle = p(-7.05 + band * .24, y + .18, 0), end = p(-6.55 + band * .22, y, 0)
     ctx.beginPath(); ctx.moveTo(start[0]!, start[1]!); ctx.quadraticCurveTo(middle[0]!, middle[1]! + Math.sin(t * .8 + ripple) * 2, end[0]!, end[1]!)
-    ctx.strokeStyle = band % 2 ? '#759f9677' : '#d9eee0aa'; ctx.lineWidth = (band === 1 ? .9 : .7) / tools.scale; ctx.stroke()
+    ctx.strokeStyle = dark ? (band % 2 ? '#38bdf844' : '#7dd3fc77') : (band % 2 ? '#759f9677' : '#d9eee0aa'); ctx.lineWidth = (band === 1 ? .9 : .7) / tools.scale; ctx.stroke()
   }
   // A broad southern promenade and a separated eastern square occupy the new land.
-  plane(-5.45, 6.35, 2.35, .55, 0, '#e9e3ce')
-  plane(.55, 6.35, 6.85, .55, 0, '#e9e3ce')
-  plane(6.75, -5.4, .72, 10.8, 0, '#c7d7b4')
+  plane(-5.45, 6.35, 2.35, .55, 0, promenade)
+  plane(.55, 6.35, 6.85, .55, 0, promenade)
+  plane(6.75, -5.4, .72, 10.8, 0, dark ? '#1d373d' : '#c7d7b4')
   // A separate eastern fountain plaza, between parking and the leisure park.
-  plane(5.8, -1, 1.9, 1.9, .5, '#e9e3ce')
+  plane(5.8, -1, 1.9, 1.9, .5, promenade)
   for (let i = 0; i < 8; i++) {
     const treeX = -4.9 + i * 1.6
     if (treeX < -4 || treeX > 2.4) tree(treeX, 6.7, t)
@@ -204,7 +219,7 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
   // Sunlight belongs to this model only: directional ground shadows reveal its change.
   ctx.globalAlpha = .035 + sun.position * .24
   for (const [x, y] of [[-3.9, -3.9], [-1.3, -1.3], [1.3, 1.3], [3.9, 3.9]]) {
-    tools.poly([p(x!, y!, 0), p(x! + 2.1, y! + .5, 0), p(x! + 2.9 + sun.position * 1.1, y! + 1.6, 0), p(x! + .6, y! + 1.3, 0)], '#50685a')
+    tools.poly([p(x!, y!, 0), p(x! + 2.1, y! + .5, 0), p(x! + 2.9 + sun.position * 1.1, y! + 1.6, 0), p(x! + .6, y! + 1.3, 0)], dark ? '#081120' : '#50685a')
   }
   ctx.globalAlpha = 1
   // A moored river launch moves along the new, wider water strip.
@@ -217,52 +232,52 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
   for (let wake = 0; wake < 5; wake++) {
     const distance = .25 + wake * .25
     const width = .18 + wake * .08
-    line([p(boatX - width, boatY + 1.05 + distance, 1), p(boatX, boatY + 1.18 + distance, 1), p(boatX + width, boatY + 1.05 + distance, 1)], `rgba(238,247,226,${.72 - wake * .1})`, (.8 + drift * .7) / tools.scale)
+    line([p(boatX - width, boatY + 1.05 + distance, 1), p(boatX, boatY + 1.18 + distance, 1), p(boatX + width, boatY + 1.05 + distance, 1)], dark ? `rgba(125,211,252,${.55 - wake * .08})` : `rgba(238,247,226,${.72 - wake * .1})`, (.8 + drift * .7) / tools.scale)
   }
   ctx.save(); ctx.translate(boatCenter[0]!, boatCenter[1]!); ctx.scale(1.2, 1.2); ctx.rotate(Math.sin(t * 1.1) * .035 + drift * Math.sin(boat.phase * 2.8) * .105); ctx.translate(-boatCenter[0]!, -boatCenter[1]! + Math.sin(t * 1.4 + boat.phase * 1.3) * (1 + drift * 3) / tools.scale)
 
   tools.poly([p(boatX - .53, boatY - .95, 1), p(boatX + .53, boatY - .95, 1), p(boatX + .6, boatY + .6, 1), p(boatX, boatY + 1.17, 1), p(boatX - .6, boatY + .6, 1)], '#286e8c')
-  tools.poly([p(boatX - .5, boatY - .92, 10), p(boatX + .5, boatY - .92, 10), p(boatX + .55, boatY + .55, 10), p(boatX, boatY + 1.1, 10), p(boatX - .55, boatY + .55, 10)], '#f4f1e5')
-  plane(boatX - .38, boatY - .81, .76, .38, 11, '#bda683')
+  tools.poly([p(boatX - .5, boatY - .92, 10), p(boatX + .5, boatY - .92, 10), p(boatX + .55, boatY + .55, 10), p(boatX, boatY + 1.1, 10), p(boatX - .55, boatY + .55, 10)], dark ? '#cbd5e1' : '#f4f1e5')
+  plane(boatX - .38, boatY - .81, .76, .38, 11, dark ? '#8b7355' : '#bda683')
   block(boatX - .36, boatY - .35, .72, .8, 10, 13, false, false)
   tools.poly([p(boatX - .35, boatY + .46, 16), p(boatX + .35, boatY + .46, 16), p(boatX + .28, boatY + .39, 22), p(boatX - .28, boatY + .39, 22)], '#245d7c')
   tools.poly([p(boatX + .37, boatY - .31, 16), p(boatX + .37, boatY + .38, 16), p(boatX + .3, boatY + .32, 22), p(boatX + .3, boatY - .25, 22)], '#5a9eb4')
-  plane(boatX - .39, boatY - .39, .78, .83, 24, '#f6f0df')
+  plane(boatX - .39, boatY - .39, .78, .83, 24, dark ? '#dbeafe' : '#f6f0df')
   line([p(boatX - .45, boatY + .5, 13), p(boatX, boatY + 1.02, 13), p(boatX + .45, boatY + .5, 13)], '#b8c7b5', 1 / tools.scale)
   ctx.restore()
   registerLabHit(ctx, interaction, { id: 'citybiz-boat', label: boat.active ? '水岸游艇：乘浪漂流中，稍后自动回泊' : '水岸游艇：轻摇停泊中，点击短时乘浪漂流', kind: 'release', x: boatCenter[0]!, y: boatCenter[1]!, radius: Math.max(41, 22 / tools.scale) })
   highlightLabHit(ctx, interaction, 'citybiz-boat', boatCenter[0]!, boatCenter[1]!, Math.max(41, 22 / tools.scale))
   // A short pedestrian bridge has a visible deck, low rails and two shore connections.
-  plane(-6.7, 1.95, 1.18, .35, 9, '#d5c5a5')
-  line([p(-6.7, 1.95, 16), p(-5.52, 1.95, 16)], '#a48e6c', 2)
-  line([p(-6.7, 2.3, 16), p(-5.52, 2.3, 16)], '#a48e6c', 2)
-  for (const x of [-6.63, -6.08, -5.59]) line([p(x, 1.95, 9), p(x, 1.95, 16)], '#a48e6c', 1.4)
+  plane(-6.7, 1.95, 1.18, .35, 9, dark ? '#645749' : '#d5c5a5')
+  line([p(-6.7, 1.95, 16), p(-5.52, 1.95, 16)], dark ? '#8b7760' : '#a48e6c', 2)
+  line([p(-6.7, 2.3, 16), p(-5.52, 2.3, 16)], dark ? '#8b7760' : '#a48e6c', 2)
+  for (const x of [-6.63, -6.08, -5.59]) line([p(x, 1.95, 9), p(x, 1.95, 16)], dark ? '#8b7760' : '#a48e6c', 1.4)
   // Crossings sit at real junctions, outside the marked vehicle lanes.
   for (const junction of [-2.6, 0, 2.6]) for (let stripe = 0; stripe < 5; stripe++) {
     if (junction < 2.6) {
-      plane(junction - .28 + stripe * .12, 5.54, .065, .25, 1, '#f6f0d5')
-      plane(5.53, junction - .28 + stripe * .12, .25, .065, 1, '#f6f0d5')
+      plane(junction - .28 + stripe * .12, 5.54, .065, .25, 1, crosswalk)
+      plane(5.53, junction - .28 + stripe * .12, .25, .065, 1, crosswalk)
     }
   }
   // Parking has individual bays and a mixture of full-bodied cars and a delivery van.
-  plane(5.68, -4.55, .95, 3.5, 0, '#b5bead')
+  plane(5.68, -4.55, .95, 3.5, 0, dark ? '#1c2a40' : '#b5bead')
   for (let bay = 0; bay < 5; bay++) {
     const y = -4.4 + bay * .65
-    line([p(5.76, y, 1), p(6.56, y, 1)], '#ede8cf', 1)
-    if (bay !== 2) vehicle(5.81, y + .12, bay % 2 ? '#bba283' : '#d9dfca', bay === 4)
+    line([p(5.76, y, 1), p(6.56, y, 1)], laneMark, 1)
+    if (bay !== 2) vehicle(5.81, y + .12, dark ? (bay % 2 ? '#60a5fa' : '#94a3b8') : (bay % 2 ? '#bba283' : '#d9dfca'), bay === 4)
   }
   // The station sits beside the front entrance to the existing x=0 boulevard.
-  plane(1.6, 5.25, .6, 1.75, 1, '#e7dfc7')
-  for (const y of [5.4, 6.75]) line([p(2.08, y, 1), p(2.08, y, 25)], '#829484', 2)
-  plane(1.6, 5.25, .6, 1.65, 26, '#c9d5bd')
-  line([p(2, 5.6, 6), p(2, 6.45, 6)], '#a78a66', 4)
+  plane(1.6, 5.25, .6, 1.75, 1, promenade)
+  for (const y of [5.4, 6.75]) line([p(2.08, y, 1), p(2.08, y, 25)], dark ? '#64748b' : '#829484', 2)
+  plane(1.6, 5.25, .6, 1.65, 26, dark ? '#334866' : '#c9d5bd')
+  line([p(2, 5.6, 6), p(2, 6.45, 6)], dark ? '#a1805b' : '#a78a66', 4)
   for (let i = 0; i < 5; i++) {
     const carX = ((t * .35 + i * 2.1) % 10) - 5
-    if (i < 3 || carX < 1.8) vehicle(carX, [-5.1, -2.5, .1, 2.7, 5.3][i]!, i % 2 ? '#e8ddc4' : '#9ab3a3')
+    if (i < 3 || carX < 1.8) vehicle(carX, [-5.1, -2.5, .1, 2.7, 5.3][i]!, dark ? (i % 2 ? '#fbbf24' : '#60a5fa') : (i % 2 ? '#e8ddc4' : '#9ab3a3'))
   }
   const airshipOrbit = cityAirshipOrbit(t, interaction)
   const airshipShadow = p(airshipOrbit.x, airshipOrbit.y, 1)
-  ctx.fillStyle = `rgba(55,75,57,${.11 - airshipOrbit.pulse * .035})`
+  ctx.fillStyle = dark ? `rgba(2,6,23,${.24 - airshipOrbit.pulse * .06})` : `rgba(55,75,57,${.11 - airshipOrbit.pulse * .035})`
   ctx.beginPath(); ctx.ellipse(airshipShadow[0]!, airshipShadow[1]!, 32 * airshipOrbit.depth, 11 * airshipOrbit.depth, 0, 0, TAU); ctx.fill()
   if (!airshipOrbit.near) {
     const center = p(airshipOrbit.x, airshipOrbit.y, airshipOrbit.z)
@@ -270,25 +285,25 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
   }
   // Compact gardens retreat from the actual articulated-bus sweep, not merely its paint.
   for (const [x, y] of [[-3.9, 1.3], [3.9, -1.3]]) {
-    plane(x! - .55, y! - .55, 1.1, 1.1, 1, '#c2d3ad')
-    plane(x! - .06, y! - .5, .12, 1, 2, '#ece4ce')
-    plane(x! - .5, y! - .06, 1, .12, 2, '#ece4ce')
+    plane(x! - .55, y! - .55, 1.1, 1.1, 1, gardenLawn)
+    plane(x! - .06, y! - .5, .12, 1, 2, promenade)
+    plane(x! - .5, y! - .06, 1, .12, 2, promenade)
     tree(x!, y! + .1, t)
     line([p(x! - .4, y! + .38, 6), p(x! - .13, y! + .38, 6)], '#a88b65', 3)
     line([p(x! + .13, y! - .38, 6), p(x! + .4, y! - .38, 6)], '#a88b65', 3)
   }
-  plane(2.8, -5, 2.2, 2.2, 1, '#c4d4b2')
-  plane(3.73, -4.86, .34, 4.25, 2, '#e8e0c8')
-  plane(3.15, 3.15, 1.5, 1.5, 1, '#d1ddc2')
-  plane(5.95, 6.1, 1.25, .25, 2, '#e5ddc5')
+  plane(2.8, -5, 2.2, 2.2, 1, gardenLawn)
+  plane(3.73, -4.86, .34, 4.25, 2, promenade)
+  plane(3.15, 3.15, 1.5, 1.5, 1, gardenLawn)
+  plane(5.95, 6.1, 1.25, .25, 2, promenade)
   const lots = []
   for (const y of [-3.9, -1.3, 1.3, 3.9]) for (const x of [-3.9, -1.3, 1.3, 3.9]) { if ((y !== 3.9 || Math.abs(x) !== 1.3) && !(x === 3.9 && y === -1.3) && !(x === -3.9 && y === 1.3)) lots.push({ x, y }) }
-  for (const { x, y } of lots) if (!(x === 3.9 && (Math.abs(y) === 3.9 || y === 1.3))) plane(x - .91, y - .91, 1.82, 1.82, 1, '#e8e8d6')
-  plane(-2.16, 3.04, 1.72, 1.72, 1, '#e7e2cc')
+  for (const { x, y } of lots) if (!(x === 3.9 && (Math.abs(y) === 3.9 || y === 1.3))) plane(x - .91, y - .91, 1.82, 1.82, 1, lotPave)
+  plane(-2.16, 3.04, 1.72, 1.72, 1, lotPave)
   // Draw road aprons after lot paving, before all raised objects: articulated corners stay on asphalt.
-  for (const area of businessBusRoadAreas.slice(6)) plane(area.minX, area.minY, area.maxX - area.minX, area.maxY - area.minY, 1.2, '#8fa79a')
-  plane(-.3, 6.3, .6, .9, 1.2, '#8fa79a')
-  plane(-2.9, 6.3, .6, .9, 1.2, '#8fa79a')
+  for (const area of businessBusRoadAreas.slice(6)) plane(area.minX, area.minY, area.maxX - area.minX, area.maxY - area.minY, 1.2, road)
+  plane(-.3, 6.3, .6, .9, 1.2, road)
+  plane(-2.9, 6.3, .6, .9, 1.2, road)
   lots.sort((a, b) => a.x + a.y - b.x - b.y)
   const shuttle = labTarget(interaction, 'citybiz-shuttle', 'release')
   const busRoute = sampleBusinessBusRoute(shuttle.phase)
@@ -326,9 +341,9 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
     const height = 57 + (i * 47 % 137), width = Math.min(1.1, i % 4 ? 1.3 : 1.65), depth = Math.min(1.1, i % 3 ? 1.38 : 1.05)
     block(x - width / 2, y - depth / 2, width, depth, 0, height, i % 5 === 0)
     if (i % 3 === 0) block(x - width * .35, y - depth * .35, width * .7, depth * .7, height, 28, i % 5 === 0)
-    // The sun warms the actual tower faces, confined to architecture, never page text.
+    // The sun/moon tints the actual tower faces, confined to architecture, never page text.
     ctx.globalAlpha = .14 + sun.position * .15
-    tools.poly([p(x - width / 2, y + depth / 2, 0), p(x + width / 2, y + depth / 2, 0), p(x + width / 2, y + depth / 2, height), p(x - width / 2, y + depth / 2, height)], sun.position > .5 ? '#efb866' : '#7c9faa')
+    tools.poly([p(x - width / 2, y + depth / 2, 0), p(x + width / 2, y + depth / 2, 0), p(x + width / 2, y + depth / 2, height), p(x - width / 2, y + depth / 2, height)], sun.position > .5 ? '#efb866' : (dark ? '#38bdf8' : '#7c9faa'))
     ctx.globalAlpha = 1
     tree(x - .86, y + .7, t)
   }
@@ -339,7 +354,7 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
     tree(-5.72, avenueY, t)
     if (i % 2 === 0) {
       const foot = p(-5.46, -5.4 + i * 1.22), top = p(-5.46, -5.4 + i * 1.22, 27)
-      line([foot, top], '#8c9a85', 1.5); line([top, [top[0]! + 7, top[1]! + 1]], '#e3c99c', 2.5)
+      line([foot, top], dark ? '#64748b' : '#8c9a85', 1.5); line([top, [top[0]! + 7, top[1]! + 1]], dark ? '#fde68a' : '#e3c99c', 2.5)
     }
   }
   // A second leisure ride occupies the vacated southeast lot and the open edge.
@@ -351,9 +366,9 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
     const x = i < 7 ? -4.8 + travel : [-2.2, .55, 3, 5.58][i - 7]!
     const y = i < 7 ? -.41 : i >= 9 ? 1.48 + Math.sin(t * .24 + i) * .08 : 4.75 + Math.sin(t * .24 + i) * .7
     const foot = p(x, y, 1), gait = Math.sin(t * 4 + i) * 1.5
-    line([[foot[0]! - 1.5, foot[1]! - 5], [foot[0]! - 2 + gait, foot[1]!]], '#5f7660', 1.2)
-    line([[foot[0]! + 1, foot[1]! - 5], [foot[0]! + 2 - gait, foot[1]!]], '#5f7660', 1.2)
-    line([[foot[0]!, foot[1]! - 5], [foot[0]!, foot[1]! - 10]], i % 2 ? '#b1926a' : '#6d8d7a', 3)
+    line([[foot[0]! - 1.5, foot[1]! - 5], [foot[0]! - 2 + gait, foot[1]!]], dark ? '#94a3b8' : '#5f7660', 1.2)
+    line([[foot[0]! + 1, foot[1]! - 5], [foot[0]! + 2 - gait, foot[1]!]], dark ? '#94a3b8' : '#5f7660', 1.2)
+    line([[foot[0]!, foot[1]! - 5], [foot[0]!, foot[1]! - 10]], i % 2 ? '#b1926a' : (dark ? '#60a5fa' : '#6d8d7a'), 3)
     ctx.fillStyle = '#d7ba8f'; ctx.beginPath(); ctx.arc(foot[0]!, foot[1]! - 12, 2, 0, TAU); ctx.fill()
   }
   // The basin and every water style occupy their own plaza, with a visible screen gap from the ride.
@@ -366,12 +381,12 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
   const fountainRadius = fountainLayout.radius
   ctx.save(); ctx.translate(fountainCenter[0]!, fountainCenter[1]!)
   const stone = ctx.createLinearGradient(0, -fountainRadius * .5, 0, fountainRadius * .62)
-  stone.addColorStop(0, '#eee5d1'); stone.addColorStop(.58, '#c9bfa7'); stone.addColorStop(1, '#aab6a1')
+  stone.addColorStop(0, dark ? '#475569' : '#eee5d1'); stone.addColorStop(.58, dark ? '#334155' : '#c9bfa7'); stone.addColorStop(1, dark ? '#1e293b' : '#aab6a1')
   ctx.fillStyle = stone; ctx.beginPath(); ctx.ellipse(0, 4, fountainRadius, fountainRadius * .49, 0, 0, TAU); ctx.fill()
-  ctx.strokeStyle = '#f6efdb'; ctx.lineWidth = 1 / tools.scale
+  ctx.strokeStyle = dark ? '#64748b' : '#f6efdb'; ctx.lineWidth = 1 / tools.scale
   ctx.beginPath(); ctx.ellipse(0, 0, fountainRadius * .94, fountainRadius * .42, 0, 0, TAU); ctx.stroke()
   const water = ctx.createRadialGradient(-fountainRadius * .2, -5, 0, 0, 0, fountainRadius)
-  water.addColorStop(0, '#b5d6c8'); water.addColorStop(.7, '#89b6ad'); water.addColorStop(1, '#739d97')
+  water.addColorStop(0, dark ? '#38bdf8' : '#b5d6c8'); water.addColorStop(.7, dark ? '#0284c7' : '#89b6ad'); water.addColorStop(1, dark ? '#0c4a6e' : '#739d97')
   ctx.fillStyle = water; ctx.beginPath(); ctx.ellipse(0, -1, fountainRadius * .82, fountainRadius * .34, 0, 0, TAU); ctx.fill()
   const jet = (start: number, end: number, height: number, seed: number) => {
     const y = -fountainRadius * .035
@@ -379,13 +394,13 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
       ctx.beginPath(); ctx.moveTo(start, y)
       ctx.bezierCurveTo(start + (end - start) * .2, -height, start + (end - start) * .72, -height * .86, end, y)
     }
-    ctx.strokeStyle = '#4e9da591'; ctx.lineWidth = 1.7 / tools.scale; draw(); ctx.stroke()
-    ctx.strokeStyle = '#effff2d9'; ctx.lineWidth = .85 / tools.scale; draw(); ctx.stroke()
+    ctx.strokeStyle = dark ? '#38bdf8aa' : '#4e9da591'; ctx.lineWidth = 1.7 / tools.scale; draw(); ctx.stroke()
+    ctx.strokeStyle = dark ? '#e0f2fed9' : '#effff2d9'; ctx.lineWidth = .85 / tools.scale; draw(); ctx.stroke()
     // Each stream lands in one small expanding ripple, with a short curved splash.
     const progress = (t * .65 + seed * .21) % 1
-    ctx.strokeStyle = `rgba(232,255,237,${.62 * (1 - progress)})`; ctx.lineWidth = .75 / tools.scale
+    ctx.strokeStyle = dark ? `rgba(186,230,253,${.62 * (1 - progress)})` : `rgba(232,255,237,${.62 * (1 - progress)})`; ctx.lineWidth = .75 / tools.scale
     ctx.beginPath(); ctx.ellipse(end, y + 1, fountainRadius * (.035 + progress * .1), fountainRadius * (.012 + progress * .035), 0, 0, TAU); ctx.stroke()
-    ctx.strokeStyle = '#d6f8e599'; ctx.lineWidth = .8 / tools.scale
+    ctx.strokeStyle = dark ? '#bae6fd99' : '#d6f8e599'; ctx.lineWidth = .8 / tools.scale
     ctx.beginPath(); ctx.moveTo(end - fountainRadius * .06, y); ctx.quadraticCurveTo(end - fountainRadius * .03, y - fountainRadius * .1, end, y); ctx.quadraticCurveTo(end + fountainRadius * .035, y - fountainRadius * .08, end + fountainRadius * .065, y); ctx.stroke()
   }
   if (fountainPower) {
@@ -404,9 +419,9 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
   ctx.restore()
   registerLabHit(ctx, interaction, { id: 'citybiz-fountain', label: `广场喷泉：${fountain.clicks ? fountainNames[fountainStyle] : '未开启'}，点击切换为${fountainNames[fountain.clicks % 4]}`, kind: 'release', x: fountainCenter[0]!, y: fountainCenter[1]!, radius: Math.max(fountainRadius, 22 / tools.scale) })
   highlightLabHit(ctx, interaction, 'citybiz-fountain', fountainCenter[0]!, fountainCenter[1]!, Math.max(fountainRadius, 22 / tools.scale))
-  // A restrained warm change follows only the ground footprint and architecture area.
+  // A restrained warm/night change follows only the ground footprint and architecture area.
   ctx.globalAlpha = .065 + sun.position * .14
-  tools.poly([p(-7.8, -7.2), p(7.8, -7.2), p(7.8, 7.2), p(-7.8, 7.2)], sun.position > .5 ? '#edbc70' : '#8bafbf')
+  tools.poly([p(-7.8, -7.2), p(7.8, -7.2), p(7.8, 7.2), p(-7.8, 7.2)], sun.position > .5 ? '#edbc70' : (dark ? '#1e3a5f' : '#8bafbf'))
   ctx.globalAlpha = 1
   if (airshipOrbit.near) {
     const center = p(airshipOrbit.x, airshipOrbit.y, airshipOrbit.z)
@@ -421,10 +436,10 @@ export function paintBusinessCity(ctx: Context, w: number, h: number, t: number,
   ctx.save(); ctx.translate(sunCenter[0]!, sunCenter[1]!)
   for (let ray = 0; ray < 8; ray++) {
     const angle = ray / 8 * TAU
-    line([[Math.cos(angle) * sunRadius * 1.18, Math.sin(angle) * sunRadius * 1.18], [Math.cos(angle) * sunRadius * (1.4 + sun.position * .2), Math.sin(angle) * sunRadius * (1.4 + sun.position * .2)]], '#c5a477', 2)
+    line([[Math.cos(angle) * sunRadius * 1.18, Math.sin(angle) * sunRadius * 1.18], [Math.cos(angle) * sunRadius * (1.4 + sun.position * .2), Math.sin(angle) * sunRadius * (1.4 + sun.position * .2)]], dark ? '#64748b' : '#c5a477', 2)
   }
   const sunlight = ctx.createRadialGradient(-sunRadius * .3, -sunRadius * .3, 0, 0, 0, sunRadius)
-  sunlight.addColorStop(0, '#fff3bf'); sunlight.addColorStop(1, sun.position > .5 ? '#e5a349' : '#c6b78d')
+  sunlight.addColorStop(0, dark ? '#f8fafc' : '#fff3bf'); sunlight.addColorStop(1, sun.position > .5 ? '#e5a349' : (dark ? '#93c5fd' : '#c6b78d'))
   ctx.fillStyle = sunlight; ctx.beginPath(); ctx.arc(0, 0, sunRadius, 0, TAU); ctx.fill(); ctx.restore()
   registerLabHit(ctx, interaction, { id: 'citybiz-sun', label: '城市日照：点击切换暖阳与柔光', kind: 'toggle', x: sunCenter[0]!, y: sunCenter[1]!, radius: Math.max(sunRadius * 1.5, 22 / tools.scale) })
   highlightLabHit(ctx, interaction, 'citybiz-sun', sunCenter[0]!, sunCenter[1]!, Math.max(sunRadius * 1.5, 22 / tools.scale))

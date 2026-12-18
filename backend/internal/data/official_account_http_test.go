@@ -19,6 +19,7 @@ import (
 
 // Real HTTP auth + SQLite outbox + worker + local fake WeChat API.
 func TestOfficialAccountHTTPLifecycle(t *testing.T) {
+	t.Setenv("BLOG_ANALYTICS_ENABLED", "true")
 	ctx := context.Background()
 	repo, db := newTestArticleRepo(t)
 	d := &Data{db: db}
@@ -94,10 +95,10 @@ func TestOfficialAccountHTTPLifecycle(t *testing.T) {
 	}
 	srv, err := blogserver.NewHTTPServer(&conf.Server{Http: &conf.Server_HTTP{}}, issuer, authz,
 		service.NewArticleService(articles), service.NewCategoryService(biz.NewCategoryUsecase(NewCategoryRepo(d))),
-		service.NewProjectService(projectUC), service.NewAboutService(aboutUC),
+		service.NewProjectService(projectUC), service.NewAboutService(aboutUC), service.NewMomentService(biz.NewMomentUsecase(NewMomentRepo(d))), service.NewAnalyticsService(biz.NewAnalyticsUsecase(NewAnalyticsRepo(d, rdb))),
 		service.NewCollectionService(biz.NewCollectionUsecase(NewCollectionRepo(d))),
 		service.NewAuthService(auth, nil, config), service.NewUserService(users, nil), service.NewMediaService(biz.NewMediaUsecase(mediaStore)), service.NewCommentService(commentUC),
-		service.NewSubscriberService(nil), service.NewArticleSearchService(articles, nil), service.NewChatService(nil), service.NewOfficialAccountService(syncUC))
+		service.NewSubscriberService(nil), service.NewArticleSearchService(articles, nil), service.NewChatService(biz.NewChatUsecase(nil, creatorTestLLM{}, nil)), service.NewOfficialAccountService(syncUC))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,6 +144,46 @@ func TestOfficialAccountHTTPLifecycle(t *testing.T) {
 		return reply["access_token"].(string)
 	}
 	admin, reader := login("author@example.com"), login("reader@example.com")
+	t.Run("creator draft", func(t *testing.T) {
+		const path = "/v1/admin/creator/draft"
+		input := map[string]string{"title": "并发", "notes": "测试", "platform": "B站"}
+		request("POST", path, "", input, 401)
+		request("POST", path, reader, input, 403)
+		if reply := request("POST", path, admin, input, 200); reply["draft"] != "示例草稿" {
+			t.Fatal("unexpected reply")
+		}
+		request("POST", path, admin, map[string]string{"title": "a", "notes": " ", "platform": "b"}, 400)
+	})
+	t.Run("analytics", func(t *testing.T) {
+		const dashboard = "/v1/admin/analytics"
+		request("GET", dashboard, "", nil, 401)
+		request("GET", dashboard, reader, nil, 403)
+		request("GET", dashboard+"?days=1", admin, nil, 400)
+		record := func(event, target string) {
+			request("POST", "/v1/analytics/events", "", map[string]string{"event": event, "source": "github", "target": target, "visitor": "0123456789abcdef0123456789abcdef"}, 200)
+		}
+		record("view", "project:luohao-blog")
+		record("view", "project:missing")
+		record("view", "post:missing")
+		record("click", "demo")
+		record("search", "agent")
+		report := request("GET", dashboard+"?days=7", admin, nil, 200)
+		days := report["days"].([]any)
+		if report["enabled"] != true || len(days) != 7 {
+			t.Fatal(report)
+		}
+		for _, field := range []string{"pv", "uv", "clicks", "searches"} {
+			if days[6].(map[string]any)[field] != "1" {
+				t.Fatal(report)
+			}
+		}
+		for group, key := range map[string]string{"sources": "github", "pages": "project:luohao-blog", "targets": "demo", "topics": "agent"} {
+			rows := report[group].([]any)
+			if len(rows) != 1 || rows[0].(map[string]any)["key"] != key {
+				t.Fatal(report)
+			}
+		}
+	})
 	mediaDir := filepath.Join(uploadsDir, mediaDirName)
 	mediaFiles := func() int {
 		files, readErr := os.ReadDir(mediaDir)
@@ -162,6 +203,69 @@ func TestOfficialAccountHTTPLifecycle(t *testing.T) {
 	if !ok || !biz.ValidMediaURL(mediaURL) || mediaFiles() != 1 {
 		t.Fatalf("media upload reply = %#v, files = %d", uploaded, mediaFiles())
 	}
+	t.Run("moments publication and visibility", func(t *testing.T) {
+		const adminList = "/v1/admin/moments/list"
+		const publicList = "/v1/moments/list"
+		const create = "/v1/admin/moments"
+		request("GET", adminList, "", nil, 401)
+		request("GET", adminList, reader, nil, 403)
+		request("POST", create, reader, map[string]any{"content": "test"}, 403)
+		request("POST", create, admin, map[string]any{"content": "test", "images": []string{"https://example.org/test.png"}}, 400)
+		request("POST", create, admin, map[string]any{"content": "test", "link_url": "javascript:bad()"}, 400)
+		request("GET", publicList+"?page_token=bad", "", nil, 400)
+		body := map[string]any{"content": "first", "images": []string{mediaURL}, "project_slug": "luohao-blog", "article_slug": "private-article", "link_url": "https://example.org"}
+		created := request("POST", create, admin, body, 200)
+		id := created["id"].(string)
+		path := create + "/" + id
+		request("PUT", path, admin, body, 409)
+		body["etag"] = created["etag"]
+		body["content"] = "updated draft"
+		draft := request("PUT", path, admin, body, 200)
+		body["content"] = "first"
+		body["published"] = true
+		request("PUT", path, admin, body, 409)
+		body["etag"] = draft["etag"]
+		body["content"] = "updated draft"
+		if got := request("GET", publicList, "", nil, 200)["moments"].([]any); len(got) != 0 {
+			t.Fatal("draft leaked")
+		}
+		if len(request("GET", adminList, admin, nil, 200)["moments"].([]any)) != 1 {
+			t.Fatal("admin missing draft")
+		}
+		body["published"] = true
+		request("PUT", path, reader, body, 403)
+		published := request("PUT", path, admin, body, 200)
+		when := published["published_at"]
+		body["etag"] = published["etag"]
+		body["content"] = "edited"
+		edited := request("PUT", path, admin, body, 200)
+		if got := edited["published_at"]; when == nil || got != when {
+			t.Fatal("publication time changed")
+		}
+		first := request("GET", publicList+"?project_slug=luohao-blog", "", nil, 200)["moments"].([]any)[0].(map[string]any)
+		if first["content"] != "edited" || first["article_slug"] != "" || first["project_slug"] != "luohao-blog" {
+			t.Fatal(first)
+		}
+		body["project_slug"] = "nonpublic"
+		second := request("POST", create, admin, body, 200)
+		page := request("GET", publicList+"?page_size=1", "", nil, 200)
+		next := request("GET", publicList+"?page_size=1&page_token="+page["next_page_token"].(string), "", nil, 200)
+		a, b := page["moments"].([]any)[0].(map[string]any), next["moments"].([]any)[0].(map[string]any)
+		if a["id"] != second["id"] || b["id"] != id || a["project_slug"] != "" || next["next_page_token"] != "" {
+			t.Fatal(page, next)
+		}
+		if len(request("GET", publicList+"?project_slug=nonpublic", "", nil, 200)["moments"].([]any)) != 0 {
+			t.Fatal("private filter leak")
+		}
+		body["published"] = false
+		request("PUT", path, admin, body, 409)
+		body["etag"] = edited["etag"]
+		body["project_slug"] = "luohao-blog"
+		request("PUT", path, admin, body, 200)
+		if len(request("GET", publicList, "", nil, 200)["moments"].([]any)) != 1 {
+			t.Fatal("unpublished leaked")
+		}
+	})
 	mediaResponse, err := server.Client().Get(server.URL + mediaURL)
 	if err != nil {
 		t.Fatal(err)
@@ -186,7 +290,17 @@ func TestOfficialAccountHTTPLifecycle(t *testing.T) {
 	request("GET", "/v1/projects/fixture-draft", "", nil, http.StatusNotFound)
 	request("GET", "/v1/projects/fixture-draft", admin, nil, http.StatusOK)
 	request("PUT", "/v1/admin/projects/fixture-draft?update_mask=published", admin, map[string]any{"slug": "fixture-draft", "name": "Fixture", "published": true}, http.StatusOK)
-	request("GET", "/v1/projects/fixture-draft", "", nil, http.StatusOK)
+	showcasePath := "/v1/admin/projects/fixture-draft?update_mask=kind,stage,demo_url"
+	request("PUT", showcasePath, admin, map[string]any{"name": "Fixture", "kind": "product", "stage": "active", "demo_url": "https://example.org/demo"}, 200)
+	request("PUT", "/v1/admin/projects/fixture-draft?update_mask=name", admin, map[string]any{"name": "updated"}, 200)
+	visible := request("GET", "/v1/projects/fixture-draft", "", nil, http.StatusOK)
+	if visible["kind"] != "product" || visible["stage"] != "active" || visible["demo_url"] != "https://example.org/demo" {
+		t.Fatal(visible)
+	}
+	cleared := request("PUT", showcasePath, admin, map[string]any{"name": "Fixture", "kind": "", "stage": "", "demo_url": ""}, 200)
+	if cleared["kind"] != "" || cleared["stage"] != "" || cleared["demo_url"] != "" {
+		t.Fatal(cleared)
+	}
 	request("DELETE", "/v1/admin/projects/fixture-draft", admin, nil, http.StatusOK)
 	request("GET", "/v1/projects/fixture-draft", "", nil, http.StatusNotFound)
 	aboutReply := request("GET", "/v1/about", "", nil, http.StatusOK)
@@ -194,8 +308,38 @@ func TestOfficialAccountHTTPLifecycle(t *testing.T) {
 		t.Fatalf("public about = %#v", aboutReply)
 	}
 	request("PUT", "/v1/admin/about", reader, map[string]any{"headline": "forbidden"}, http.StatusForbidden)
-	request("PUT", "/v1/admin/about", admin, map[string]any{"headline": aboutSeed.Headline, "intro": "temporary", "skills": aboutSeed.Skills, "timeline": aboutSeed.Timeline, "contacts": aboutSeed.Contacts, "representative_links": aboutSeed.RepresentativeLinks}, http.StatusOK)
-	request("PUT", "/v1/admin/about", admin, map[string]any{"headline": aboutSeed.Headline, "intro": aboutSeed.Intro, "skills": aboutSeed.Skills, "timeline": aboutSeed.Timeline, "contacts": aboutSeed.Contacts, "representative_links": aboutSeed.RepresentativeLinks}, http.StatusOK)
+	currentAbout := request("GET", "/v1/admin/about", admin, nil, 200)
+	edit := map[string]any{"headline": aboutSeed.Headline, "intro": "temporary", "skills": aboutSeed.Skills, "timeline": aboutSeed.Timeline, "contacts": aboutSeed.Contacts, "representative_links": aboutSeed.RepresentativeLinks}
+	request("PUT", "/v1/admin/about", admin, edit, 409)
+	edit["etag"] = currentAbout["etag"]
+	freshAbout := request("PUT", "/v1/admin/about", admin, edit, 200)
+	edit["intro"] = aboutSeed.Intro
+	request("PUT", "/v1/admin/about", admin, edit, 409)
+	edit["etag"] = freshAbout["etag"]
+	request("PUT", "/v1/admin/about", admin, edit, 200)
+	t.Run("admin contact visibility", func(t *testing.T) {
+		request("GET", "/v1/admin/about", "", nil, http.StatusUnauthorized)
+		request("GET", "/v1/admin/about", reader, nil, http.StatusForbidden)
+		qr := "/v1/assets/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"
+		payload := map[string]any{"contacts": []map[string]any{
+			{"label": "private", "text": "secret", "href": "https://example.org", "hidden": true},
+			{"label": "public", "text": "scan", "qr_code": qr},
+		}}
+		payload["etag"] = request("GET", "/v1/admin/about", admin, nil, 200)["etag"]
+		saved := request("PUT", "/v1/admin/about?replace_contacts=true", admin, payload, http.StatusOK)
+		request("PUT", "/v1/admin/about?replace_contacts=true", admin, map[string]any{"contacts": aboutSeed.Contacts, "etag": payload["etag"]}, 409)
+		request("PUT", "/v1/admin/about", admin, map[string]any{"headline": "legacy"}, http.StatusConflict)
+		public := request("GET", "/v1/about", "", nil, http.StatusOK)["contacts"].([]any)
+		if len(public) != 1 || public[0].(map[string]any)["qr_code"] != qr {
+			t.Fatalf("public contacts %v", public)
+		}
+		all := request("GET", "/v1/admin/about", admin, nil, http.StatusOK)["contacts"].([]any)
+		if len(all) != 2 || all[0].(map[string]any)["hidden"] != true {
+			t.Fatalf("admin contacts %v", all)
+		}
+		request("PUT", "/v1/admin/about?replace_contacts=true", admin, map[string]any{"etag": saved["etag"], "headline": aboutSeed.Headline, "intro": aboutSeed.Intro, "skills": aboutSeed.Skills, "timeline": aboutSeed.Timeline, "contacts": aboutSeed.Contacts, "representative_links": aboutSeed.RepresentativeLinks}, http.StatusOK)
+	})
+
 	for _, path := range []string{"/v1/admin/wechat-sync/settings", "/v1/admin/wechat-sync/tasks"} {
 		request("GET", path, "", nil, 401)
 		request("GET", path, reader, nil, 403)
@@ -258,4 +402,10 @@ func TestOfficialAccountHTTPLifecycle(t *testing.T) {
 			}
 		}
 	}
+}
+
+type creatorTestLLM struct{}
+
+func (creatorTestLLM) Generate(context.Context, string, string) (string, error) {
+	return "示例草稿", nil
 }

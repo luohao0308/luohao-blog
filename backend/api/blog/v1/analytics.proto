@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package blog.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "github.com/luohao0308/luohao-blog/backend/api/blog/v1;v1";
+
+service AnalyticsService {
+  // A disabled collector acknowledges the event without persisting anything.
+  rpc RecordEvent(AnalyticsEvent) returns (google.protobuf.Empty) {
+    option (google.api.http) = {post: "/v1/analytics/events" body: "*"};
+  }
+  rpc GetAnalytics(AnalyticsRequest) returns (AnalyticsReport) {
+    option (google.api.http) = {get: "/v1/admin/analytics"};
+  }
+}
+
+message AnalyticsEvent {
+  // view, click or search. Never send raw search terms or URLs.
+  string event = 1;
+  string target = 2;
+  string source = 3;
+  // Ephemeral 128-bit lowercase hex identifier rotated daily in Asia/Shanghai.
+  string visitor = 4;
+}
+message AnalyticsRequest {
+  // 7 (default) or 30 calendar days, including today.
+  int32 days = 1;
+}
+message AnalyticsDay {
+  string date = 1;
+  int64 pv = 2;
+  // Approximate distinct visitors among views.
+  int64 uv = 3;
+  int64 clicks = 4;
+  int64 searches = 5;
+}
+message AnalyticsCount {
+  string key = 1;
+  int64 count = 2;
+}
+message AnalyticsReport {
+  bool enabled = 1;
+  repeated AnalyticsDay days = 2;
+  repeated AnalyticsCount sources = 3;
+  repeated AnalyticsCount pages = 4;
+  repeated AnalyticsCount targets = 5;
+  repeated AnalyticsCount topics = 6;
+}

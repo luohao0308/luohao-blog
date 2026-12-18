@@ -23,6 +23,7 @@ import (
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/category"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/collection"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/comment"
+	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/moment"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/project"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/subscriber"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/tag"
@@ -51,6 +52,8 @@ type Client struct {
 	Collection *CollectionClient
 	// Comment is the client for interacting with the Comment builders.
 	Comment *CommentClient
+	// Moment is the client for interacting with the Moment builders.
+	Moment *MomentClient
 	// Project is the client for interacting with the Project builders.
 	Project *ProjectClient
 	// Subscriber is the client for interacting with the Subscriber builders.
@@ -83,6 +86,7 @@ func (c *Client) init() {
 	c.Category = NewCategoryClient(c.config)
 	c.Collection = NewCollectionClient(c.config)
 	c.Comment = NewCommentClient(c.config)
+	c.Moment = NewMomentClient(c.config)
 	c.Project = NewProjectClient(c.config)
 	c.Subscriber = NewSubscriberClient(c.config)
 	c.Tag = NewTagClient(c.config)
@@ -189,6 +193,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Category:           NewCategoryClient(cfg),
 		Collection:         NewCollectionClient(cfg),
 		Comment:            NewCommentClient(cfg),
+		Moment:             NewMomentClient(cfg),
 		Project:            NewProjectClient(cfg),
 		Subscriber:         NewSubscriberClient(cfg),
 		Tag:                NewTagClient(cfg),
@@ -222,6 +227,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Category:           NewCategoryClient(cfg),
 		Collection:         NewCollectionClient(cfg),
 		Comment:            NewCommentClient(cfg),
+		Moment:             NewMomentClient(cfg),
 		Project:            NewProjectClient(cfg),
 		Subscriber:         NewSubscriberClient(cfg),
 		Tag:                NewTagClient(cfg),
@@ -259,7 +265,7 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.About, c.AccountEmailToken, c.Article, c.ArticleRevision, c.Category,
-		c.Collection, c.Comment, c.Project, c.Subscriber, c.Tag, c.User,
+		c.Collection, c.Comment, c.Moment, c.Project, c.Subscriber, c.Tag, c.User,
 		c.WechatCommentCheck, c.WechatIdentity, c.WechatSyncTask,
 	} {
 		n.Use(hooks...)
@@ -271,7 +277,7 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.About, c.AccountEmailToken, c.Article, c.ArticleRevision, c.Category,
-		c.Collection, c.Comment, c.Project, c.Subscriber, c.Tag, c.User,
+		c.Collection, c.Comment, c.Moment, c.Project, c.Subscriber, c.Tag, c.User,
 		c.WechatCommentCheck, c.WechatIdentity, c.WechatSyncTask,
 	} {
 		n.Intercept(interceptors...)
@@ -295,6 +301,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Collection.mutate(ctx, m)
 	case *CommentMutation:
 		return c.Comment.mutate(ctx, m)
+	case *MomentMutation:
+		return c.Moment.mutate(ctx, m)
 	case *ProjectMutation:
 		return c.Project.mutate(ctx, m)
 	case *SubscriberMutation:
@@ -1373,6 +1381,139 @@ func (c *CommentClient) mutate(ctx context.Context, m *CommentMutation) (Value, 
 	}
 }
 
+// MomentClient is a client for the Moment schema.
+type MomentClient struct {
+	config
+}
+
+// NewMomentClient returns a client for the Moment from the given config.
+func NewMomentClient(c config) *MomentClient {
+	return &MomentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `moment.Hooks(f(g(h())))`.
+func (c *MomentClient) Use(hooks ...Hook) {
+	c.hooks.Moment = append(c.hooks.Moment, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `moment.Intercept(f(g(h())))`.
+func (c *MomentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Moment = append(c.inters.Moment, interceptors...)
+}
+
+// Create returns a builder for creating a Moment entity.
+func (c *MomentClient) Create() *MomentCreate {
+	mutation := newMomentMutation(c.config, OpCreate)
+	return &MomentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Moment entities.
+func (c *MomentClient) CreateBulk(builders ...*MomentCreate) *MomentCreateBulk {
+	return &MomentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *MomentClient) MapCreateBulk(slice any, setFunc func(*MomentCreate, int)) *MomentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &MomentCreateBulk{err: fmt.Errorf("calling to MomentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*MomentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &MomentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Moment.
+func (c *MomentClient) Update() *MomentUpdate {
+	mutation := newMomentMutation(c.config, OpUpdate)
+	return &MomentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *MomentClient) UpdateOne(_m *Moment) *MomentUpdateOne {
+	mutation := newMomentMutation(c.config, OpUpdateOne, withMoment(_m))
+	return &MomentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *MomentClient) UpdateOneID(id uuid.UUID) *MomentUpdateOne {
+	mutation := newMomentMutation(c.config, OpUpdateOne, withMomentID(id))
+	return &MomentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Moment.
+func (c *MomentClient) Delete() *MomentDelete {
+	mutation := newMomentMutation(c.config, OpDelete)
+	return &MomentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *MomentClient) DeleteOne(_m *Moment) *MomentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *MomentClient) DeleteOneID(id uuid.UUID) *MomentDeleteOne {
+	builder := c.Delete().Where(moment.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &MomentDeleteOne{builder}
+}
+
+// Query returns a query builder for Moment.
+func (c *MomentClient) Query() *MomentQuery {
+	return &MomentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeMoment},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Moment entity by its id.
+func (c *MomentClient) Get(ctx context.Context, id uuid.UUID) (*Moment, error) {
+	return c.Query().Where(moment.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *MomentClient) GetX(ctx context.Context, id uuid.UUID) *Moment {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *MomentClient) Hooks() []Hook {
+	return c.hooks.Moment
+}
+
+// Interceptors returns the client interceptors.
+func (c *MomentClient) Interceptors() []Interceptor {
+	return c.inters.Moment
+}
+
+func (c *MomentClient) mutate(ctx context.Context, m *MomentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&MomentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&MomentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&MomentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&MomentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Moment mutation op: %q", m.Op())
+	}
+}
+
 // ProjectClient is a client for the Project schema.
 type ProjectClient struct {
 	config
@@ -2404,12 +2545,12 @@ func (c *WechatSyncTaskClient) mutate(ctx context.Context, m *WechatSyncTaskMuta
 type (
 	hooks struct {
 		About, AccountEmailToken, Article, ArticleRevision, Category, Collection,
-		Comment, Project, Subscriber, Tag, User, WechatCommentCheck, WechatIdentity,
-		WechatSyncTask []ent.Hook
+		Comment, Moment, Project, Subscriber, Tag, User, WechatCommentCheck,
+		WechatIdentity, WechatSyncTask []ent.Hook
 	}
 	inters struct {
 		About, AccountEmailToken, Article, ArticleRevision, Category, Collection,
-		Comment, Project, Subscriber, Tag, User, WechatCommentCheck, WechatIdentity,
-		WechatSyncTask []ent.Interceptor
+		Comment, Moment, Project, Subscriber, Tag, User, WechatCommentCheck,
+		WechatIdentity, WechatSyncTask []ent.Interceptor
 	}
 )

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -98,6 +100,20 @@ type esIndexer struct {
 	vectorMu    sync.RWMutex
 }
 
+const (
+	esStartupTimeout = 5 * time.Second
+	esDialTimeout    = 5 * time.Second
+	esHeaderTimeout  = 10 * time.Second
+)
+
+func newESTransport() http.RoundTripper {
+	base := http.DefaultTransport.(*http.Transport).Clone()
+	base.DialContext = (&net.Dialer{Timeout: esDialTimeout, KeepAlive: 30 * time.Second}).DialContext
+	base.TLSHandshakeTimeout = esDialTimeout
+	base.ResponseHeaderTimeout = esHeaderTimeout
+	return base
+}
+
 // NewEsIndexer builds the Elasticsearch-backed article search index. A nil or
 // empty config yields a nil indexer: the usecase treats that as "search
 // disabled" and the write path skips indexing entirely. An absent or
@@ -110,6 +126,7 @@ func NewEsIndexer(c *conf.Bootstrap) (biz.ArticleSearchIndex, error) {
 	}
 	client, err := elasticsearch.NewClient(elasticsearch.Config{
 		Addresses: es.GetAddresses(),
+		Transport: newESTransport(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("es client: %w", err)
@@ -120,7 +137,9 @@ func NewEsIndexer(c *conf.Bootstrap) (biz.ArticleSearchIndex, error) {
 	}
 	embedder := NewEmbeddingClient(c.GetEmbedding())
 	idx := &esIndexer{client: client, index: index, embedder: embedder}
-	if err := idx.ensureIndex(context.Background(), esIndexDimensions(embedder)); err != nil {
+	startupCtx, cancel := context.WithTimeout(context.Background(), esStartupTimeout)
+	defer cancel()
+	if err := idx.ensureIndex(startupCtx, esIndexDimensions(embedder)); err != nil {
 		// Elasticsearch is an optional search enhancement. Keep the API and
 		// authoring path available when the cluster is temporarily offline;
 		// indexing/search calls will continue to degrade independently.
@@ -128,7 +147,9 @@ func NewEsIndexer(c *conf.Bootstrap) (biz.ArticleSearchIndex, error) {
 		return nil, nil
 	}
 	if embedder != nil {
-		ready, err := idx.probeVectorMapping(context.Background())
+		probeCtx, probeCancel := context.WithTimeout(context.Background(), esStartupTimeout)
+		ready, err := idx.probeVectorMapping(probeCtx)
+		probeCancel()
 		switch {
 		case err != nil:
 			log.Printf("es: vector mapping check skipped: %v", err)

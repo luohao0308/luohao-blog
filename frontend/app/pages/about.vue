@@ -3,7 +3,7 @@ import { usePublishedArticles } from '~/composables/useArticles'
 
 definePageMeta({ immersiveAbout: true })
 
-const { data: about, status, error, refresh } = await useAboutProfile()
+const { data: about, status, error, refresh } = useSiteProfile()
 const { data: projects, error: projectsError } = await usePublicProjects()
 const { data: articles, error: articlesError } = await usePublishedArticles()
 
@@ -12,7 +12,7 @@ const representativeProjects = computed(() => {
   const featured = list.filter(project => project.featured)
   return (featured.length ? featured : list).slice(0, 2)
 })
-const displayIntro = '主要做 Python 后端、全栈开发和 AI 应用。'
+const displayIntro = '我是独立开发者，用 AI 和代码把想法做成产品。'
 const representativeArticles = computed(() => (articles.value ?? []).slice(0, 2))
 usePageSeo({
   title: () => about.value?.name ? `关于 ${about.value.name}` : '关于我',
@@ -33,6 +33,7 @@ usePageSeo({
       <section data-section class="about-intro">
         <h1 data-reveal>你好，我是罗浩。</h1>
         <p data-reveal>{{ displayIntro }}</p>
+        <p v-if="about.current_focus?.trim()" data-reveal class="mt-3 max-w-lg text-sm leading-7 text-[var(--text-muted)]">{{ about.current_focus }}</p>
         <img v-if="about.profile_image" data-reveal :src="assetUrl(about.profile_image)" alt="罗浩头像" width="120" height="150" class="about-portrait">
         <a data-reveal href="#about-writing" class="scroll-hint">向下滚动，继续了解 <span aria-hidden="true">↓</span></a>
       </section>
@@ -74,14 +75,9 @@ usePageSeo({
           </div>
         </section>
 
-        <section data-section class="contact-chapter">
+        <section id="contact" data-section class="contact-chapter">
           <h2 data-reveal>联系我</h2>
-          <div class="contact-actions">
-            <a v-for="contact in (about.contacts ?? []).filter(item => safePortfolioHref(item.href, true))" :key="`${contact.label}-${contact.href}`" data-reveal :href="safePortfolioHref(contact.href, true)" :target="contact.href.startsWith('mailto:') ? undefined : '_blank'" rel="noopener" class="contact-button">
-              <span>{{ contact.href.startsWith('mailto:') ? '给我发邮件' : contact.label === 'GitHub' ? '访问 GitHub' : contact.label }} <span aria-hidden="true">↗</span></span>
-              <span class="contact-address">{{ contact.text }}</span>
-            </a>
-          </div>
+          <SocialLinks label="联系罗浩" detailed />
         </section>
       </div>
     </AboutScrollReveal>
@@ -109,19 +105,11 @@ h2 { margin-bottom: 24px; font-size: clamp(23px, 3vw, 28px); font-weight: 550; l
 .selected-group a { display: flex; justify-content: space-between; gap: 16px; min-height: 56px; padding: 16px 0; border-bottom: 1px solid var(--border-default); font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
 .selected-group a:hover { color: var(--accent); }
 .contact-chapter { padding-bottom: 64px; }
-.contact-actions { display: flex; flex-wrap: wrap; gap: 16px; }
-.contact-button { display: flex; flex-direction: column; gap: 12px; min-height: 100px; min-width: 240px; max-width: 100%; padding: 22px 28px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface-page); transition: transform 250ms, border-color 250ms; }
-.contact-button:hover { transform: translateY(-4px); border-color: var(--accent); }
-.contact-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
-.contact-button > span:first-child { display: flex; justify-content: space-between; gap: 24px; font-weight: 500; }
-.contact-address { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
 @media (max-width: 640px) {
   .about-focus-story { padding-inline: 0; }
   section { padding-block: 32px; }
   .about-intro { padding-top: 40px; }
   .selected-grid { grid-template-columns: 1fr; gap: 32px; }
-  .contact-actions { flex-direction: column; }
-  .contact-button { min-width: 0; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .contact-button { transition: none; } .contact-button:hover { transform: none; } }
 </style>

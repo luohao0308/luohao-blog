@@ -14,6 +14,7 @@ import (
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/category"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/collection"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/comment"
+	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/moment"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/project"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/schema"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/subscriber"
@@ -313,6 +314,53 @@ func init() {
 	commentDescID := commentMixinFields0[0].Descriptor()
 	// comment.DefaultID holds the default value on creation for the id field.
 	comment.DefaultID = commentDescID.Default.(func() uuid.UUID)
+	momentMixin := schema.Moment{}.Mixin()
+	momentMixinFields0 := momentMixin[0].Fields()
+	_ = momentMixinFields0
+	momentMixinFields1 := momentMixin[1].Fields()
+	_ = momentMixinFields1
+	momentFields := schema.Moment{}.Fields()
+	_ = momentFields
+	// momentDescCreatedAt is the schema descriptor for created_at field.
+	momentDescCreatedAt := momentMixinFields1[0].Descriptor()
+	// moment.DefaultCreatedAt holds the default value on creation for the created_at field.
+	moment.DefaultCreatedAt = momentDescCreatedAt.Default.(func() time.Time)
+	// momentDescUpdatedAt is the schema descriptor for updated_at field.
+	momentDescUpdatedAt := momentMixinFields1[1].Descriptor()
+	// moment.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	moment.DefaultUpdatedAt = momentDescUpdatedAt.Default.(func() time.Time)
+	// moment.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	moment.UpdateDefaultUpdatedAt = momentDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// momentDescContent is the schema descriptor for content field.
+	momentDescContent := momentFields[0].Descriptor()
+	// moment.ContentValidator is a validator for the "content" field. It is called by the builders before save.
+	moment.ContentValidator = momentDescContent.Validators[0].(func(string) error)
+	// momentDescLinkURL is the schema descriptor for link_url field.
+	momentDescLinkURL := momentFields[2].Descriptor()
+	// moment.DefaultLinkURL holds the default value on creation for the link_url field.
+	moment.DefaultLinkURL = momentDescLinkURL.Default.(string)
+	// moment.LinkURLValidator is a validator for the "link_url" field. It is called by the builders before save.
+	moment.LinkURLValidator = momentDescLinkURL.Validators[0].(func(string) error)
+	// momentDescArticleSlug is the schema descriptor for article_slug field.
+	momentDescArticleSlug := momentFields[3].Descriptor()
+	// moment.DefaultArticleSlug holds the default value on creation for the article_slug field.
+	moment.DefaultArticleSlug = momentDescArticleSlug.Default.(string)
+	// moment.ArticleSlugValidator is a validator for the "article_slug" field. It is called by the builders before save.
+	moment.ArticleSlugValidator = momentDescArticleSlug.Validators[0].(func(string) error)
+	// momentDescProjectSlug is the schema descriptor for project_slug field.
+	momentDescProjectSlug := momentFields[4].Descriptor()
+	// moment.DefaultProjectSlug holds the default value on creation for the project_slug field.
+	moment.DefaultProjectSlug = momentDescProjectSlug.Default.(string)
+	// moment.ProjectSlugValidator is a validator for the "project_slug" field. It is called by the builders before save.
+	moment.ProjectSlugValidator = momentDescProjectSlug.Validators[0].(func(string) error)
+	// momentDescPublished is the schema descriptor for published field.
+	momentDescPublished := momentFields[5].Descriptor()
+	// moment.DefaultPublished holds the default value on creation for the published field.
+	moment.DefaultPublished = momentDescPublished.Default.(bool)
+	// momentDescID is the schema descriptor for id field.
+	momentDescID := momentMixinFields0[0].Descriptor()
+	// moment.DefaultID holds the default value on creation for the id field.
+	moment.DefaultID = momentDescID.Default.(func() uuid.UUID)
 	projectMixin := schema.Project{}.Mixin()
 	projectMixinFields0 := projectMixin[0].Fields()
 	_ = projectMixinFields0
@@ -366,52 +414,70 @@ func init() {
 			return nil
 		}
 	}()
+	// projectDescKind is the schema descriptor for kind field.
+	projectDescKind := projectFields[5].Descriptor()
+	// project.DefaultKind holds the default value on creation for the kind field.
+	project.DefaultKind = projectDescKind.Default.(string)
+	// project.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	project.KindValidator = projectDescKind.Validators[0].(func(string) error)
+	// projectDescStage is the schema descriptor for stage field.
+	projectDescStage := projectFields[6].Descriptor()
+	// project.DefaultStage holds the default value on creation for the stage field.
+	project.DefaultStage = projectDescStage.Default.(string)
+	// project.StageValidator is a validator for the "stage" field. It is called by the builders before save.
+	project.StageValidator = projectDescStage.Validators[0].(func(string) error)
+	// projectDescDemoURL is the schema descriptor for demo_url field.
+	projectDescDemoURL := projectFields[7].Descriptor()
+	// project.DefaultDemoURL holds the default value on creation for the demo_url field.
+	project.DefaultDemoURL = projectDescDemoURL.Default.(string)
+	// project.DemoURLValidator is a validator for the "demo_url" field. It is called by the builders before save.
+	project.DemoURLValidator = projectDescDemoURL.Validators[0].(func(string) error)
 	// projectDescRole is the schema descriptor for role field.
-	projectDescRole := projectFields[5].Descriptor()
+	projectDescRole := projectFields[8].Descriptor()
 	// project.DefaultRole holds the default value on creation for the role field.
 	project.DefaultRole = projectDescRole.Default.(string)
 	// project.RoleValidator is a validator for the "role" field. It is called by the builders before save.
 	project.RoleValidator = projectDescRole.Validators[0].(func(string) error)
 	// projectDescRepoURL is the schema descriptor for repo_url field.
-	projectDescRepoURL := projectFields[6].Descriptor()
+	projectDescRepoURL := projectFields[9].Descriptor()
 	// project.DefaultRepoURL holds the default value on creation for the repo_url field.
 	project.DefaultRepoURL = projectDescRepoURL.Default.(string)
 	// project.RepoURLValidator is a validator for the "repo_url" field. It is called by the builders before save.
 	project.RepoURLValidator = projectDescRepoURL.Validators[0].(func(string) error)
 	// projectDescLiveURL is the schema descriptor for live_url field.
-	projectDescLiveURL := projectFields[7].Descriptor()
+	projectDescLiveURL := projectFields[10].Descriptor()
 	// project.DefaultLiveURL holds the default value on creation for the live_url field.
 	project.DefaultLiveURL = projectDescLiveURL.Default.(string)
 	// project.LiveURLValidator is a validator for the "live_url" field. It is called by the builders before save.
 	project.LiveURLValidator = projectDescLiveURL.Validators[0].(func(string) error)
 	// projectDescEmoji is the schema descriptor for emoji field.
-	projectDescEmoji := projectFields[8].Descriptor()
+	projectDescEmoji := projectFields[11].Descriptor()
 	// project.DefaultEmoji holds the default value on creation for the emoji field.
 	project.DefaultEmoji = projectDescEmoji.Default.(string)
 	// project.EmojiValidator is a validator for the "emoji" field. It is called by the builders before save.
 	project.EmojiValidator = projectDescEmoji.Validators[0].(func(string) error)
 	// projectDescYear is the schema descriptor for year field.
-	projectDescYear := projectFields[9].Descriptor()
+	projectDescYear := projectFields[12].Descriptor()
 	// project.DefaultYear holds the default value on creation for the year field.
 	project.DefaultYear = projectDescYear.Default.(string)
 	// project.YearValidator is a validator for the "year" field. It is called by the builders before save.
 	project.YearValidator = projectDescYear.Validators[0].(func(string) error)
 	// projectDescFeatured is the schema descriptor for featured field.
-	projectDescFeatured := projectFields[10].Descriptor()
+	projectDescFeatured := projectFields[13].Descriptor()
 	// project.DefaultFeatured holds the default value on creation for the featured field.
 	project.DefaultFeatured = projectDescFeatured.Default.(bool)
 	// projectDescCoverURL is the schema descriptor for cover_url field.
-	projectDescCoverURL := projectFields[11].Descriptor()
+	projectDescCoverURL := projectFields[14].Descriptor()
 	// project.DefaultCoverURL holds the default value on creation for the cover_url field.
 	project.DefaultCoverURL = projectDescCoverURL.Default.(string)
 	// project.CoverURLValidator is a validator for the "cover_url" field. It is called by the builders before save.
 	project.CoverURLValidator = projectDescCoverURL.Validators[0].(func(string) error)
 	// projectDescPublished is the schema descriptor for published field.
-	projectDescPublished := projectFields[16].Descriptor()
+	projectDescPublished := projectFields[19].Descriptor()
 	// project.DefaultPublished holds the default value on creation for the published field.
 	project.DefaultPublished = projectDescPublished.Default.(bool)
 	// projectDescSort is the schema descriptor for sort field.
-	projectDescSort := projectFields[17].Descriptor()
+	projectDescSort := projectFields[20].Descriptor()
 	// project.DefaultSort holds the default value on creation for the sort field.
 	project.DefaultSort = projectDescSort.Default.(int32)
 	// project.SortValidator is a validator for the "sort" field. It is called by the builders before save.

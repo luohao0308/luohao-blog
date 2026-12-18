@@ -217,10 +217,32 @@ def run_acceptance(docker, container, base_name, env, output):
             assert result.returncode == 0, 'actual normalized restore failed'
             assert (case/'running').exists() and json.loads(cli('-mode','status'))['ready'] is True
             assert sql(legacy, "SELECT COUNT(*) FROM articles WHERE slug='restore-extra';") == '0'
+            # Exercise both the original UTC snapshot and the post-upgrade moments table.
+            checked([str(migrate), '22'], environ=fixture_env)
+            moment_id = '00000000-0000-7000-8000-000000009998'
+            sql(legacy, f"INSERT INTO moments(id,created_at,updated_at,content,images,published,published_at) VALUES('{moment_id}',{fixed},{fixed},'restore moment',JSON_ARRAY(),1,{fixed});")
+            moments_backup, _ = backup(legacy, 'moments.sql.gz')
+            sql(legacy, f"UPDATE moments SET content='changed' WHERE id='{moment_id}';")
+            result, case = exercise('moments-success', legacy, conf, state, moments_backup)
+            assert result.returncode == 0 and (case/'running').exists(), 'moments restore failed'
+            assert sql(legacy, f"SELECT content FROM moments WHERE id='{moment_id}';") == 'restore moment'
+            assert json.loads(cli('-mode','status'))['ready'] is True
+            project_id = '00000000-0000-7000-8000-000000009997'
+            sql(legacy, f"INSERT INTO projects(id,created_at,updated_at,slug,name,stack,screenshots) VALUES('{project_id}',{fixed},{fixed},'restore-project','Restore',JSON_ARRAY(),JSON_ARRAY());")
+            checked([str(migrate), '23'], environ=fixture_env)
+            fields = f"SELECT CONCAT_WS('|',kind,stage,demo_url) FROM projects WHERE id='{project_id}';"
+            assert sql(legacy, fields) == '||', 'existing project did not receive empty defaults'
+            sql(legacy, f"UPDATE projects SET kind='product',stage='active',demo_url='https://example.invalid/demo' WHERE id='{project_id}';")
+            showcase_backup, _ = backup(legacy, 'showcase.sql.gz')
+            sql(legacy, f"UPDATE projects SET kind='',stage='',demo_url='' WHERE id='{project_id}';")
+            result, case = exercise('showcase-success', legacy, conf, state, showcase_backup)
+            assert result.returncode == 0 and (case/'running').exists(), 'showcase restore failed'
+            assert sql(legacy, fields) == 'product|active|https://example.invalid/demo'
+            assert json.loads(cli('-mode','status'))['ready'] is True
             sql(legacy, "UPDATE users SET display_name='changed-before-partial-restore';")
-            result, case = exercise('marker-then-failure', legacy, conf, state, normalized_backup, True)
+            result, case = exercise('marker-then-failure', legacy, conf, state, showcase_backup, True)
             assert result.returncode != 0 and not (case/'running').exists()
-            assert sql(legacy, 'SELECT version FROM schema_migrations;') == '21'
+            assert sql(legacy, 'SELECT version FROM schema_migrations;') == '23'
             assert sql(legacy, 'SELECT COUNT(*) FROM time_contract;') == '1'
             assert json.loads(cli('-mode','status'))['ready'] is False
 
@@ -239,7 +261,8 @@ def run_acceptance(docker, container, base_name, env, output):
             assert json.loads(cli('-mode','status',config=target_conf,control=target_state))['ready'] is False
             summary = {'passed':True,'actualOperatorCLI':True,'actualMySQL':True,'serviceLifecycle':'test shim',
                        'fullSyntheticRelationships':True,'canonicalPlanAndBackupReceiptApply':True,
-                       'normalizedRestoreVerifiedBeforeStart':True,'markerThenImportFailureBlocked':True,
+                       'normalizedRestoreVerifiedBeforeStart':True,'momentsRestoreVerifiedBeforeStart':True,
+                       'showcaseRestoreVerifiedBeforeStart':True,'markerThenImportFailureBlocked':True,
                        'legacyRestoreLeftoverMarkerBlocked':True,'productionAccess':False}
             (output/'restore-summary.json').write_text(json.dumps(summary,indent=2)+'\n')
     finally:

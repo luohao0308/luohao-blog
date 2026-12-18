@@ -299,6 +299,113 @@ func (x *CitedArticle) GetExcerpt() string {
 	return ""
 }
 
+type CreatorDraftRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Maximum 160 characters.
+	Title string `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	// Maximum 6000 characters. Sent to the configured model.
+	Notes string `protobuf:"bytes,2,opt,name=notes,proto3" json:"notes,omitempty"`
+	// Maximum 32 characters.
+	Platform      string `protobuf:"bytes,3,opt,name=platform,proto3" json:"platform,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatorDraftRequest) Reset() {
+	*x = CreatorDraftRequest{}
+	mi := &file_blog_v1_chat_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatorDraftRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatorDraftRequest) ProtoMessage() {}
+
+func (x *CreatorDraftRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_blog_v1_chat_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatorDraftRequest.ProtoReflect.Descriptor instead.
+func (*CreatorDraftRequest) Descriptor() ([]byte, []int) {
+	return file_blog_v1_chat_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *CreatorDraftRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *CreatorDraftRequest) GetNotes() string {
+	if x != nil {
+		return x.Notes
+	}
+	return ""
+}
+
+func (x *CreatorDraftRequest) GetPlatform() string {
+	if x != nil {
+		return x.Platform
+	}
+	return ""
+}
+
+type CreatorDraftReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Draft         string                 `protobuf:"bytes,1,opt,name=draft,proto3" json:"draft,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatorDraftReply) Reset() {
+	*x = CreatorDraftReply{}
+	mi := &file_blog_v1_chat_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatorDraftReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatorDraftReply) ProtoMessage() {}
+
+func (x *CreatorDraftReply) ProtoReflect() protoreflect.Message {
+	mi := &file_blog_v1_chat_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatorDraftReply.ProtoReflect.Descriptor instead.
+func (*CreatorDraftReply) Descriptor() ([]byte, []int) {
+	return file_blog_v1_chat_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CreatorDraftReply) GetDraft() string {
+	if x != nil {
+		return x.Draft
+	}
+	return ""
+}
+
 var File_blog_v1_chat_proto protoreflect.FileDescriptor
 
 const file_blog_v1_chat_proto_rawDesc = "" +
@@ -319,14 +426,21 @@ const file_blog_v1_chat_proto_rawDesc = "" +
 	"\asummary\x18\x03 \x01(\tR\asummary\x12#\n" +
 	"\rsection_title\x18\x04 \x01(\tR\fsectionTitle\x12\x16\n" +
 	"\x06anchor\x18\x05 \x01(\tR\x06anchor\x12\x18\n" +
-	"\aexcerpt\x18\x06 \x01(\tR\aexcerpt*\xb2\x01\n" +
+	"\aexcerpt\x18\x06 \x01(\tR\aexcerpt\"l\n" +
+	"\x13CreatorDraftRequest\x12\x19\n" +
+	"\x05title\x18\x01 \x01(\tB\x03\xe0A\x02R\x05title\x12\x19\n" +
+	"\x05notes\x18\x02 \x01(\tB\x03\xe0A\x02R\x05notes\x12\x1f\n" +
+	"\bplatform\x18\x03 \x01(\tB\x03\xe0A\x02R\bplatform\")\n" +
+	"\x11CreatorDraftReply\x12\x14\n" +
+	"\x05draft\x18\x01 \x01(\tR\x05draft*\xb2\x01\n" +
 	"\vChatOutcome\x12\x1c\n" +
 	"\x18CHAT_OUTCOME_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CHAT_OUTCOME_ANSWERED\x10\x01\x12\x19\n" +
 	"\x15CHAT_OUTCOME_NO_MATCH\x10\x02\x12&\n" +
 	"\"CHAT_OUTCOME_RETRIEVAL_UNAVAILABLE\x10\x03\x12'\n" +
-	"#CHAT_OUTCOME_GENERATION_UNAVAILABLE\x10\x042T\n" +
-	"\vChatService\x12E\n" +
+	"#CHAT_OUTCOME_GENERATION_UNAVAILABLE\x10\x042\xc2\x01\n" +
+	"\vChatService\x12l\n" +
+	"\fCreatorDraft\x12\x1c.blog.v1.CreatorDraftRequest\x1a\x1a.blog.v1.CreatorDraftReply\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/admin/creator/draft\x12E\n" +
 	"\x04Chat\x12\x14.blog.v1.ChatRequest\x1a\x12.blog.v1.ChatReply\"\x13\x82\xd3\xe4\x93\x02\r:\x01*\"\b/v1/chatBa\n" +
 	"\x18io.grpc.examples.blog.v1B\tChatProtoP\x01Z8github.com/luohao0308/luohao-blog/backend/api/blog/v1;v1b\x06proto3"
 
@@ -343,20 +457,24 @@ func file_blog_v1_chat_proto_rawDescGZIP() []byte {
 }
 
 var file_blog_v1_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_blog_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_blog_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_blog_v1_chat_proto_goTypes = []any{
-	(ChatOutcome)(0),     // 0: blog.v1.ChatOutcome
-	(*ChatRequest)(nil),  // 1: blog.v1.ChatRequest
-	(*ChatReply)(nil),    // 2: blog.v1.ChatReply
-	(*CitedArticle)(nil), // 3: blog.v1.CitedArticle
+	(ChatOutcome)(0),            // 0: blog.v1.ChatOutcome
+	(*ChatRequest)(nil),         // 1: blog.v1.ChatRequest
+	(*ChatReply)(nil),           // 2: blog.v1.ChatReply
+	(*CitedArticle)(nil),        // 3: blog.v1.CitedArticle
+	(*CreatorDraftRequest)(nil), // 4: blog.v1.CreatorDraftRequest
+	(*CreatorDraftReply)(nil),   // 5: blog.v1.CreatorDraftReply
 }
 var file_blog_v1_chat_proto_depIdxs = []int32{
 	3, // 0: blog.v1.ChatReply.citations:type_name -> blog.v1.CitedArticle
 	0, // 1: blog.v1.ChatReply.outcome:type_name -> blog.v1.ChatOutcome
-	1, // 2: blog.v1.ChatService.Chat:input_type -> blog.v1.ChatRequest
-	2, // 3: blog.v1.ChatService.Chat:output_type -> blog.v1.ChatReply
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
+	4, // 2: blog.v1.ChatService.CreatorDraft:input_type -> blog.v1.CreatorDraftRequest
+	1, // 3: blog.v1.ChatService.Chat:input_type -> blog.v1.ChatRequest
+	5, // 4: blog.v1.ChatService.CreatorDraft:output_type -> blog.v1.CreatorDraftReply
+	2, // 5: blog.v1.ChatService.Chat:output_type -> blog.v1.ChatReply
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
@@ -373,7 +491,7 @@ func file_blog_v1_chat_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_blog_v1_chat_proto_rawDesc), len(file_blog_v1_chat_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -50,3 +50,11 @@ func (s *ChatService) Chat(ctx context.Context, req *v1.ChatRequest) (*v1.ChatRe
 	}
 	return reply, nil
 }
+
+func (s *ChatService) CreatorDraft(ctx context.Context, req *v1.CreatorDraftRequest) (*v1.CreatorDraftReply, error) {
+	draft, err := s.uc.CreatorDraft(ctx, req.GetTitle(), req.GetNotes(), req.GetPlatform(), clientIP(ctx))
+	if err != nil {
+		return nil, err
+	}
+	return &v1.CreatorDraftReply{Draft: draft}, nil
+}

@@ -35,6 +35,7 @@ type Project struct {
 	ID                                  uuid.UUID
 	Slug, Name, Summary, Description    string
 	Stack                               []string
+	Kind, Stage, DemoURL                string
 	Role, RepoURL, LiveURL, Emoji, Year string
 	Featured                            bool
 	CoverURL                            string
@@ -107,7 +108,17 @@ func validateProject(p *Project) error {
 	if p == nil || !ValidSlug(p.Slug) || strings.TrimSpace(p.Name) == "" || len(p.Name) > maxProjectNameBytes || p.Sort < 0 {
 		return ErrProjectInvalidArgument
 	}
-	if len(p.Role) > maxProjectRoleBytes || len(p.RepoURL) > maxProjectURLBytes || len(p.LiveURL) > maxProjectURLBytes || len(p.Emoji) > maxProjectShortBytes || len(p.Year) > maxProjectShortBytes {
+	switch p.Kind {
+	case "", "product", "open-source", "experiment", "commercial":
+	default:
+		return ErrProjectInvalidArgument
+	}
+	switch p.Stage {
+	case "", "building", "active", "paused", "archived":
+	default:
+		return ErrProjectInvalidArgument
+	}
+	if len(p.DemoURL) > maxProjectURLBytes || len(p.Role) > maxProjectRoleBytes || len(p.RepoURL) > maxProjectURLBytes || len(p.LiveURL) > maxProjectURLBytes || len(p.Emoji) > maxProjectShortBytes || len(p.Year) > maxProjectShortBytes {
 		return ErrProjectInvalidArgument
 	}
 	if len([]rune(p.Summary)) > 2048 || len([]rune(p.Description)) > 50000 || len([]rune(p.Problem)) > 50000 || len([]rune(p.Approach)) > 50000 || len([]rune(p.Outcome)) > 50000 {
@@ -121,7 +132,7 @@ func validateProject(p *Project) error {
 			return ErrProjectInvalidArgument
 		}
 	}
-	for _, link := range []string{p.RepoURL, p.LiveURL} {
+	for _, link := range []string{p.RepoURL, p.LiveURL, p.DemoURL} {
 		if link != "" && !validHTTPURL(link) {
 			return ErrProjectInvalidArgument
 		}
@@ -165,9 +176,11 @@ type AboutTimelineEntry struct {
 	Text string `json:"text"`
 }
 type AboutContact struct {
-	Label string `json:"label"`
-	Href  string `json:"href"`
-	Text  string `json:"text"`
+	Hidden bool   `json:"hidden,omitempty"`
+	QRCode string `json:"qr_code,omitempty"`
+	Label  string `json:"label"`
+	Href   string `json:"href"`
+	Text   string `json:"text"`
 }
 type AboutLink struct {
 	Label string `json:"label"`
@@ -175,6 +188,8 @@ type AboutLink struct {
 }
 
 type About struct {
+	ETag                                              string
+	LegacyContacts                                    bool // Older editors only understand label, href and text.
 	ID                                                uuid.UUID
 	Name, Headline, Intro, ProfileImage, CurrentFocus string
 	Skills                                            []AboutSkillGroup
@@ -222,7 +237,7 @@ func ValidateAbout(a *About) error {
 		}
 	}
 	for _, contact := range a.Contacts {
-		if strings.TrimSpace(contact.Label) == "" || len([]rune(contact.Label)) > 64 || strings.TrimSpace(contact.Text) == "" || len([]rune(contact.Text)) > 256 || len(contact.Href) > maxProjectURLBytes || !validContactURL(contact.Href) {
+		if strings.TrimSpace(contact.Label) == "" || len([]rune(contact.Label)) > 64 || strings.TrimSpace(contact.Text) == "" || len([]rune(contact.Text)) > 256 || len(contact.Href) > maxProjectURLBytes || !ValidMediaURL(contact.QRCode) || (contact.Href == "" && contact.QRCode == "") || (contact.Href != "" && !validContactURL(contact.Href)) {
 			return ErrAboutInvalidArgument
 		}
 	}

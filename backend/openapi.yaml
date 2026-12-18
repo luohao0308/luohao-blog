@@ -19,10 +19,28 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/blog.v1.About'
     /v1/admin/about:
+        get:
+            tags:
+                - AboutService
+            description: Includes hidden accounts for authenticated administrators.
+            operationId: AboutService_GetAdminAbout
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/blog.v1.About'
         put:
             tags:
                 - AboutService
             operationId: AboutService_UpdateAbout
+            parameters:
+                - name: replace_contacts
+                  in: query
+                  description: Required to replace contacts when hidden entries or QR codes are configured.
+                  schema:
+                    type: boolean
             requestBody:
                 content:
                     application/json:
@@ -36,6 +54,44 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/blog.v1.About'
+    /v1/admin/analytics:
+        get:
+            tags:
+                - AnalyticsService
+            operationId: AnalyticsService_GetAnalytics
+            parameters:
+                - name: days
+                  in: query
+                  description: 7 (default) or 30 calendar days, including today.
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/blog.v1.AnalyticsReport'
+    /v1/admin/creator/draft:
+        post:
+            tags:
+                - ChatService
+            description: Administrator only. Generates a draft without saving or publishing it.
+            operationId: ChatService_CreatorDraft
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/blog.v1.CreatorDraftRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/blog.v1.CreatorDraftReply'
     /v1/admin/media/images:
         post:
             tags:
@@ -57,6 +113,74 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/blog.v1.MediaImage'
+    /v1/admin/moments:
+        post:
+            tags:
+                - MomentService
+            operationId: MomentService_CreateMoment
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/blog.v1.Moment'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/blog.v1.Moment'
+    /v1/admin/moments/list:
+        get:
+            tags:
+                - MomentService
+            operationId: MomentService_ListAdminMoments
+            parameters:
+                - name: page_size
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page_token
+                  in: query
+                  schema:
+                    type: string
+                - name: project_slug
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/blog.v1.MomentSet'
+    /v1/admin/moments/{moment.id}:
+        put:
+            tags:
+                - MomentService
+            operationId: MomentService_UpdateMoment
+            parameters:
+                - name: moment.id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/blog.v1.Moment'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/blog.v1.Moment'
     /v1/admin/projects:
         post:
             tags:
@@ -204,6 +328,22 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/blog.v1.WechatSyncTask'
+    /v1/analytics/events:
+        post:
+            tags:
+                - AnalyticsService
+            description: A disabled collector acknowledges the event without persisting anything.
+            operationId: AnalyticsService_RecordEvent
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/blog.v1.AnalyticsEvent'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
     /v1/articles/create:
         post:
             tags:
@@ -1368,6 +1508,32 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/blog.v1.MiniCommentRecord'
+    /v1/moments/list:
+        get:
+            tags:
+                - MomentService
+            operationId: MomentService_ListMoments
+            parameters:
+                - name: page_size
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page_token
+                  in: query
+                  schema:
+                    type: string
+                - name: project_slug
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/blog.v1.MomentSet'
     /v1/projects/list:
         get:
             tags:
@@ -1607,6 +1773,9 @@ components:
                 updated_at:
                     type: string
                     format: date-time
+                etag:
+                    type: string
+                    description: Echo the admin read token on update. Stale content returns HTTP 409.
         blog.v1.AboutContact:
             type: object
             properties:
@@ -1615,6 +1784,10 @@ components:
                 href:
                     type: string
                 text:
+                    type: string
+                hidden:
+                    type: boolean
+                qr_code:
                     type: string
         blog.v1.AboutLink:
             type: object
@@ -1639,6 +1812,65 @@ components:
                     type: string
                 text:
                     type: string
+        blog.v1.AnalyticsCount:
+            type: object
+            properties:
+                key:
+                    type: string
+                count:
+                    type: string
+        blog.v1.AnalyticsDay:
+            type: object
+            properties:
+                date:
+                    type: string
+                pv:
+                    type: string
+                uv:
+                    type: string
+                    description: Approximate distinct visitors among views.
+                clicks:
+                    type: string
+                searches:
+                    type: string
+        blog.v1.AnalyticsEvent:
+            type: object
+            properties:
+                event:
+                    type: string
+                    description: view, click or search. Never send raw search terms or URLs.
+                target:
+                    type: string
+                source:
+                    type: string
+                visitor:
+                    type: string
+                    description: Ephemeral 128-bit lowercase hex identifier rotated daily in Asia/Shanghai.
+        blog.v1.AnalyticsReport:
+            type: object
+            properties:
+                enabled:
+                    type: boolean
+                days:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/blog.v1.AnalyticsDay'
+                sources:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/blog.v1.AnalyticsCount'
+                pages:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/blog.v1.AnalyticsCount'
+                targets:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/blog.v1.AnalyticsCount'
+                topics:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/blog.v1.AnalyticsCount'
         blog.v1.ApproveCommentRequest:
             required:
                 - id
@@ -2053,6 +2285,27 @@ components:
                 clientRequestId:
                     type: string
                     description: Stable for a single account/slug/normalized-content submission intent.
+        blog.v1.CreatorDraftReply:
+            type: object
+            properties:
+                draft:
+                    type: string
+        blog.v1.CreatorDraftRequest:
+            required:
+                - title
+                - notes
+                - platform
+            type: object
+            properties:
+                title:
+                    type: string
+                    description: Maximum 160 characters.
+                notes:
+                    type: string
+                    description: Maximum 6000 characters. Sent to the configured model.
+                platform:
+                    type: string
+                    description: Maximum 32 characters.
         blog.v1.GetArticleSearchSyncRequest:
             type: object
             properties:
@@ -2153,6 +2406,46 @@ components:
                         $ref: '#/components/schemas/blog.v1.MiniCommentRecord'
                 next_page_token:
                     type: string
+        blog.v1.Moment:
+            type: object
+            properties:
+                id:
+                    type: string
+                content:
+                    type: string
+                images:
+                    type: array
+                    items:
+                        type: string
+                link_url:
+                    type: string
+                article_slug:
+                    type: string
+                project_slug:
+                    type: string
+                published:
+                    type: boolean
+                created_at:
+                    type: string
+                    format: date-time
+                updated_at:
+                    type: string
+                    format: date-time
+                published_at:
+                    type: string
+                    format: date-time
+                etag:
+                    type: string
+                    description: Echo the admin read token on update. Stale content returns HTTP 409.
+        blog.v1.MomentSet:
+            type: object
+            properties:
+                moments:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/blog.v1.Moment'
+                next_page_token:
+                    type: string
         blog.v1.Project:
             required:
                 - slug
@@ -2208,6 +2501,15 @@ components:
                 updated_at:
                     type: string
                     format: date-time
+                kind:
+                    type: string
+                    description: Empty, product, open-source, experiment or commercial.
+                stage:
+                    type: string
+                    description: Empty, building, active, paused or archived. Independent of publication.
+                demo_url:
+                    type: string
+                    description: External HTTP(S) video demonstration.
         blog.v1.ProjectSet:
             type: object
             properties:
@@ -2518,6 +2820,7 @@ components:
                     type: string
 tags:
     - name: AboutService
+    - name: AnalyticsService
     - name: ArticleSearchService
       description: |-
         ArticleSearchService serves full-text search over published articles. The
@@ -2559,7 +2862,7 @@ tags:
         ChatService answers visitor questions with retrieval-augmented generation:
          the question is answered from the blog's published articles, and the reply
          includes retrieved reference articles. Generation requires the LLM config;
-         retrieval reuses the hybrid article search. Authorization: public.
+         retrieval reuses the hybrid article search. Only Chat is public.
     - name: CollectionService
     - name: CommentService
       description: |-
@@ -2579,6 +2882,7 @@ tags:
         This service always uses the mini-program safety projection. Its path is not
          proof of caller origin; writes bind a fresh WeChat code to authenticated JWT
          ownership. Existing website comment routes retain their separate behavior.
+    - name: MomentService
     - name: OfficialAccountService
       description: Administrative delivery status only; no account credentials are exposed.
     - name: ProjectService
