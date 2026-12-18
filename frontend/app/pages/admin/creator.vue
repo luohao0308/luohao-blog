@@ -17,11 +17,23 @@ const storageNotice = ref('')
 let key = ''
 let snapshot = ''
 let blocked = false
+const conflict = ref(false)
 function parse(raw: string): Topic[] {
   const data = JSON.parse(raw)
   if (!Array.isArray(data) || data.some(t => !t || Object.keys(blank()).some(k => typeof t[k] !== 'string')
     || !stages.includes(t.stage) || !platforms.includes(t.platform))) throw new Error('invalid backup')
   return data
+}
+// Web Lock requests may be cancelled by a reload. Keep a per-tab recovery
+// copy without writing outside the shared lock or replacing a newer draft.
+function preservePending() {
+  if (!key || (blocked && !conflict.value) || user.value?.role !== 1 || key !== 'makerhao:creator:' + user.value.id) return
+  const draft = JSON.stringify(topics.value)
+  if (draft === snapshot) return
+  try {
+    sessionStorage.setItem(key + ':pending', JSON.stringify({ base: conflict.value ? null : snapshot, draft }))
+  }
+  catch { storageNotice.value = '无法暂存草稿，请先导出备份。' }
 }
 function save() {
   const owner = key
@@ -36,14 +48,19 @@ function save() {
 function persist() {
   if (!key || !user.value || key !== 'makerhao:creator:' + user.value.id) return
   try {
-    if (blocked || (localStorage.getItem(key) ?? '[]') !== snapshot) {
+    if (blocked) return
+    if ((localStorage.getItem(key) ?? '[]') !== snapshot) {
+      conflict.value = true
       blocked = true
-      storageNotice.value = '本地记录已变化或格式异常，已暂停覆盖。请先导出本页备份，再刷新核对。'
+      storageNotice.value = '另一标签已更新，已暂停覆盖。请先导出本页备份。'
+      preservePending()
       return
     }
     const raw = JSON.stringify(topics.value)
     localStorage.setItem(key, raw)
     snapshot = raw
+    try { sessionStorage.removeItem(key + ':pending') }
+    catch { /* Shared storage already contains the saved draft. */ }
     storageNotice.value = ''
   }
   catch { storageNotice.value = '无法写入浏览器，请先导出备份。' }
@@ -54,18 +71,45 @@ function load() {
   selected.value = ''
   message.value = ''
   blocked = false
+  conflict.value = false
   const account = user.value
   if (!account || account.role !== 1) return
   try {
     key = 'makerhao:creator:' + account.id
     snapshot = localStorage.getItem(key) ?? '[]'
     topics.value = parse(snapshot)
-    selected.value = topics.value[0]?.id ?? ''
     storageNotice.value = ''
+    let pending: string | null = null
+    try { pending = sessionStorage.getItem(key + ':pending') }
+    catch { /* Keep the shared copy available when tab storage is blocked. */ }
+    if (pending) {
+      const { base, draft } = JSON.parse(pending)
+      if (draft !== snapshot) {
+        topics.value = parse(draft)
+        if (base !== snapshot) {
+          blocked = true
+          conflict.value = true
+          storageNotice.value = '另一标签已更新。本页恢复了未保存的草稿，请先导出备份。'
+        }
+      }
+    }
+    selected.value = topics.value[0]?.id ?? ''
   }
   catch { blocked = true; storageNotice.value = '无法读取原记录，已暂停覆盖。' }
 }
-onMounted(load)
+function discardPending() {
+  if (!conflict.value || !window.confirm('确认放弃本页未保存的草稿？请先导出备份。')) return
+  try {
+    sessionStorage.removeItem(key + ':pending')
+    load()
+  }
+  catch { storageNotice.value = '无法移除暂存记录，请先导出备份。' }
+}
+onMounted(() => {
+  load()
+  window.addEventListener('pagehide', preservePending)
+})
+onBeforeUnmount(() => window.removeEventListener('pagehide', preservePending))
 watch(() => user.value?.id, load, { flush: 'sync' })
 watch(topics, save, { deep: true })
 function add() {
@@ -126,6 +170,7 @@ async function generate() {
     </header>
     <p class="text-sm text-[var(--text-muted)]">草稿仅保存在当前浏览器，按账号区分。状态仅用于记录，不会对外发布。清除浏览器数据前请导出备份。</p>
     <p v-if="storageNotice" role="alert">{{ storageNotice }}</p>
+    <button v-if="conflict" @click="discardPending">放弃本页草稿并读取最新记录</button>
     <p v-if="message" role="status">{{ message }}</p>
     <div class="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
       <aside class="space-y-2">

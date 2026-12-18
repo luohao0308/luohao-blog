@@ -39,13 +39,42 @@ module.exports = async function checkCreator(browser, base) {
   await page.getByText(/未能生成草稿/).waitFor()
   assert.equal(await script.inputValue(), '我的初稿')
   await button('生成 AI 草稿').click()
+  // Hold the write lock until navigation destroys this document. A refresh
+  // must not silently discard edits that are queued behind it.
+  await page.evaluate(() => new Promise(resolve => {
+    void navigator.locks.request('makerhao:creator:one', () => {
+      resolve()
+      return new Promise(() => {})
+    })
+  }))
   await button('追加到原稿').click()
   await page.reload({ waitUntil: 'networkidle' })
   assert.equal(await script.inputValue(), '我的初稿\n\n示例分镜')
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem('makerhao:creator:one') || '[]')
+    return saved[0]?.script === '我的初稿\n\n示例分镜' && !sessionStorage.getItem('makerhao:creator:one:pending')
+  })
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     button('导出备份').click(),
   ])
+  // Another tab has saved a different draft. Keep both versions across reloads.
+  await page.evaluate(() => {
+    const key = 'makerhao:creator:one'
+    const draft = localStorage.getItem(key)
+    const newer = JSON.parse(draft)
+    newer[0].script = '另一个窗口'
+    localStorage.setItem(key, JSON.stringify(newer))
+    sessionStorage.setItem(key + ':pending', JSON.stringify({ base: '[]', draft }))
+  })
+  for (let reload = 0; reload < 2; reload++) {
+    await page.reload({ waitUntil: 'networkidle' })
+    assert.equal(await script.inputValue(), '我的初稿\n\n示例分镜')
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('makerhao:creator:one'))[0].script), '另一个窗口')
+  }
+  page.once('dialog', dialog => dialog.accept())
+  await button('放弃本页草稿并读取最新记录').click()
+  assert.equal(await script.inputValue(), '另一个窗口')
   owner = 'two'
   await page.reload({ waitUntil: 'networkidle' })
   assert.equal(await script.count(), 0)
