@@ -33,6 +33,12 @@ type Project struct {
 	Description string `json:"description,omitempty"`
 	// Stack holds the value of the "stack" field.
 	Stack []string `json:"stack,omitempty"`
+	// Kind holds the value of the "kind" field.
+	Kind string `json:"kind,omitempty"`
+	// Stage holds the value of the "stage" field.
+	Stage string `json:"stage,omitempty"`
+	// DemoURL holds the value of the "demo_url" field.
+	DemoURL string `json:"demo_url,omitempty"`
 	// Role holds the value of the "role" field.
 	Role string `json:"role,omitempty"`
 	// RepoURL holds the value of the "repo_url" field.
@@ -73,7 +79,7 @@ func (*Project) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case project.FieldSort:
 			values[i] = new(sql.NullInt64)
-		case project.FieldSlug, project.FieldName, project.FieldSummary, project.FieldDescription, project.FieldRole, project.FieldRepoURL, project.FieldLiveURL, project.FieldEmoji, project.FieldYear, project.FieldCoverURL, project.FieldProblem, project.FieldApproach, project.FieldOutcome:
+		case project.FieldSlug, project.FieldName, project.FieldSummary, project.FieldDescription, project.FieldKind, project.FieldStage, project.FieldDemoURL, project.FieldRole, project.FieldRepoURL, project.FieldLiveURL, project.FieldEmoji, project.FieldYear, project.FieldCoverURL, project.FieldProblem, project.FieldApproach, project.FieldOutcome:
 			values[i] = new(sql.NullString)
 		case project.FieldCreatedAt, project.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -143,6 +149,24 @@ func (_m *Project) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.Stack); err != nil {
 					return fmt.Errorf("unmarshal field stack: %w", err)
 				}
+			}
+		case project.FieldKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field kind", values[i])
+			} else if value.Valid {
+				_m.Kind = value.String
+			}
+		case project.FieldStage:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field stage", values[i])
+			} else if value.Valid {
+				_m.Stage = value.String
+			}
+		case project.FieldDemoURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field demo_url", values[i])
+			} else if value.Valid {
+				_m.DemoURL = value.String
 			}
 		case project.FieldRole:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -280,6 +304,15 @@ func (_m *Project) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("stack=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Stack))
+	builder.WriteString(", ")
+	builder.WriteString("kind=")
+	builder.WriteString(_m.Kind)
+	builder.WriteString(", ")
+	builder.WriteString("stage=")
+	builder.WriteString(_m.Stage)
+	builder.WriteString(", ")
+	builder.WriteString("demo_url=")
+	builder.WriteString(_m.DemoURL)
 	builder.WriteString(", ")
 	builder.WriteString("role=")
 	builder.WriteString(_m.Role)

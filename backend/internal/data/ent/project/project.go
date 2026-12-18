@@ -28,6 +28,12 @@ const (
 	FieldDescription = "description"
 	// FieldStack holds the string denoting the stack field in the database.
 	FieldStack = "stack"
+	// FieldKind holds the string denoting the kind field in the database.
+	FieldKind = "kind"
+	// FieldStage holds the string denoting the stage field in the database.
+	FieldStage = "stage"
+	// FieldDemoURL holds the string denoting the demo_url field in the database.
+	FieldDemoURL = "demo_url"
 	// FieldRole holds the string denoting the role field in the database.
 	FieldRole = "role"
 	// FieldRepoURL holds the string denoting the repo_url field in the database.
@@ -68,6 +74,9 @@ var Columns = []string{
 	FieldSummary,
 	FieldDescription,
 	FieldStack,
+	FieldKind,
+	FieldStage,
+	FieldDemoURL,
 	FieldRole,
 	FieldRepoURL,
 	FieldLiveURL,
@@ -104,6 +113,18 @@ var (
 	SlugValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
+	// DefaultKind holds the default value on creation for the "kind" field.
+	DefaultKind string
+	// KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	KindValidator func(string) error
+	// DefaultStage holds the default value on creation for the "stage" field.
+	DefaultStage string
+	// StageValidator is a validator for the "stage" field. It is called by the builders before save.
+	StageValidator func(string) error
+	// DefaultDemoURL holds the default value on creation for the "demo_url" field.
+	DefaultDemoURL string
+	// DemoURLValidator is a validator for the "demo_url" field. It is called by the builders before save.
+	DemoURLValidator func(string) error
 	// DefaultRole holds the default value on creation for the "role" field.
 	DefaultRole string
 	// RoleValidator is a validator for the "role" field. It is called by the builders before save.
@@ -176,6 +197,21 @@ func BySummary(opts ...sql.OrderTermOption) OrderOption {
 // ByDescription orders the results by the description field.
 func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+}
+
+// ByKind orders the results by the kind field.
+func ByKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKind, opts...).ToFunc()
+}
+
+// ByStage orders the results by the stage field.
+func ByStage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStage, opts...).ToFunc()
+}
+
+// ByDemoURL orders the results by the demo_url field.
+func ByDemoURL(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDemoURL, opts...).ToFunc()
 }
 
 // ByRole orders the results by the role field.

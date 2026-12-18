@@ -78,10 +78,10 @@ async function main() {
     await hiddenDetail
     await page.waitForTimeout(100)
     assert.equal(await page.getByRole('heading', { name: '真实作品整合验证', exact: true }).count(), 0, 'SPA history must not restore archived project content')
-    const about = await (await request(publicContext, 'GET', '/api/v1/about')).json()
+    const about = await (await request(admin, 'GET', '/api/v1/admin/about', token)).json()
     await page.goto(base + '/about')
     await page.getByText(about.headline, { exact: true }).waitFor()
-    await request(admin, 'PUT', '/api/v1/admin/about', token, {
+    await request(admin, 'PUT', '/api/v1/admin/about?replace_contacts=true', token, {
       ...writable(about), headline: '关于页真实整合验证', intro: '仅修改临时fixture数据。', current_focus: '验证可维护内容', profile_image: uploaded.url,
     })
     const savedAbout = await (await request(publicContext, 'GET', '/api/v1/about')).json()

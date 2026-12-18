@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { articleSeries, seriesArticles } from '~/data/articleSeries'
-import { usePublishedArticles } from '~/composables/useArticles'
+import { seriesEntrySlugs, usePublishedArticles } from '~/composables/useArticles'
 const { data, error, refresh } = await usePublishedArticles()
 const series = computed(() => articleSeries.map(item => ({ ...item, articles: seriesArticles(item, data.value ?? []) })).filter(item => item.articles.length))
-const entryArticles = computed(() => ['article-cas-revisions-case-study', 'forge-harness-project'].flatMap(slug => {
+const entryArticles = computed(() => seriesEntrySlugs.flatMap(slug => {
   const article = (data.value ?? []).find(item => item.slug === slug && item.status === 2)
   return article ? [article] : []
 }))

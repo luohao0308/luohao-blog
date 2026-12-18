@@ -26,6 +26,8 @@ type Tx struct {
 	Collection *CollectionClient
 	// Comment is the client for interacting with the Comment builders.
 	Comment *CommentClient
+	// Moment is the client for interacting with the Moment builders.
+	Moment *MomentClient
 	// Project is the client for interacting with the Project builders.
 	Project *ProjectClient
 	// Subscriber is the client for interacting with the Subscriber builders.
@@ -178,6 +180,7 @@ func (tx *Tx) init() {
 	tx.Category = NewCategoryClient(tx.config)
 	tx.Collection = NewCollectionClient(tx.config)
 	tx.Comment = NewCommentClient(tx.config)
+	tx.Moment = NewMomentClient(tx.config)
 	tx.Project = NewProjectClient(tx.config)
 	tx.Subscriber = NewSubscriberClient(tx.config)
 	tx.Tag = NewTagClient(tx.config)

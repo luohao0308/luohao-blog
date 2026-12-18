@@ -24,7 +24,12 @@ async function main() {
     content_md: marker,
   })
   const articles = [article, ...[2, 3, 4].map(id => makeArticle({ id: String(id), slug: `fixture-${id}`, title: `测试文章 ${id}` }))]
-  const fixture = await startFixture({ articles, port: 0 })
+  const seriesSlugs = ['ent-m2m-edge-case-study', 'mysql-varchar-191-case-study']
+  articles[1].slug = seriesSlugs[0]
+  articles[2].slug = seriesSlugs[1]
+  articles[3].featured = true
+  const about = { current_focus: '开发中的开源工具', contacts: [{ label: '无效', href: 'javascript:void(0)' }] }
+  const fixture = await startFixture({ articles, port: 0, about })
   const frontend = spawn(process.execPath, ['.output/server/index.mjs'], {
     cwd: path.resolve(__dirname, '../../frontend'),
     env: { ...process.env, NITRO_HOST: '127.0.0.1', NITRO_PORT: String(port), NUXT_BACKEND_BASE: `http://127.0.0.1:${fixture.port}` },
@@ -38,6 +43,13 @@ async function main() {
       if (response?.ok) { await response.text(); break }
       await new Promise(resolve => setTimeout(resolve, 250))
     }
+    const beforeDetail = fixture.articleListRequests
+    const detail = await fetch(base + '/posts/' + seriesSlugs[0])
+    assert.ok(detail.ok)
+    const html = await detail.text()
+    assert.match(html, /aria-label="相邻文章"/)
+    assert.match(html, /aria-label="系列阅读"/)
+    assert.equal(fixture.articleListRequests - beforeDetail, 1, 'SSR shares the directory load between both article navigations')
     browser = await chromium.launch({ executablePath: process.env.BLOG_E2E_CHROMIUM || undefined })
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
     const errors = []
@@ -54,7 +66,22 @@ async function main() {
     assert.ok(homeResponse?.ok())
     assert.ok(!(await homeResponse.text()).includes(marker), 'homepage SSR payload omits full Markdown from a legacy backend')
     assert.equal(await page.getByRole('region', { name: '最新文章' }).locator('[data-home-card]').count(), 3)
-    assert.match(await page.getByLabel('站点概况').innerText(), /4\s*篇文章/)
+    assert.match(await page.title(), /MakerHao/)
+    assert.equal(await page.locator('main a[href="/videos"]').count(), 0)
+    const emptyVideos = await fetch(base + '/videos')
+    assert.ok(emptyVideos.ok)
+    assert.match(await emptyVideos.text(), /还没有公开的视频/)
+    assert.equal(await page.locator('.home-primary').getAttribute('href'), '/projects')
+    assert.match(await page.locator('.home-focus').innerText(), /开发中的开源工具/)
+    assert.match(await page.getByRole('region', { name: '精选文章' }).innerText(), /测试文章 4/)
+    assert.equal(await page.locator('.home-socials a').count(), 0)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+
+    about.current_focus = '  '
+    articles[3].featured = false
+    const sparseHome = await (await fetch(base)).text()
+    assert.doesNotMatch(sparseHome, /class="home-focus"|aria-label="精选文章"/)
+    assert.match(sparseHome, /aria-label="最新文章"/)
 
     await page.goto(base + '/posts')
     await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.config.globalProperties.$nuxt?.isHydrating === false)
@@ -70,7 +97,7 @@ async function main() {
     const bodyTop = (await heading.boundingBox()).y
     assert.ok(bodyTop < 650, 'article body starts within the mobile first screen')
     const nav = page.getByRole('navigation', { name: '移动端主导航' })
-    assert.deepEqual(await nav.getByRole('link').allTextContents(), ['首页', '文章', '系列', '作品集', '关于', '分类', '标签', '归档'])
+    assert.deepEqual(await nav.getByRole('link').allTextContents(), ['首页', '动态', '文章', '系列', '作品集', '关于', '分类', '标签', '归档'])
     const archive = nav.getByRole('link', { name: '归档' })
     await archive.focus()
     await page.waitForFunction(() => {
@@ -97,6 +124,8 @@ async function main() {
     await dialog.getByRole('button', { name: '清空记录', exact: true }).click()
     await dialog.getByTestId('chat-answer').waitFor({ state: 'detached' })
     assert.deepEqual(errors, [])
+    await require("./social_contacts.cjs")(browser, base, about, article.slug)
+    await require("./creator.cjs")(browser, base)
     console.log(`PASS: mobile homepage, search, reading (body y=${bodyTop}px) and chat`)
   } finally {
     try {

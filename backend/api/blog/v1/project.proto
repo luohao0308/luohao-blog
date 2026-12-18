@@ -60,6 +60,12 @@ message Project {
   int32 sort = 19;
   google.protobuf.Timestamp created_at = 20;
   google.protobuf.Timestamp updated_at = 21;
+  // Empty, product, open-source, experiment or commercial.
+  optional string kind = 22;
+  // Empty, building, active, paused or archived. Independent of publication.
+  optional string stage = 23;
+  // External HTTP(S) video demonstration.
+  optional string demo_url = 24;
 }
 
 message ProjectSet {

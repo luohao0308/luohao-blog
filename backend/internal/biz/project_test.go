@@ -56,6 +56,9 @@ func TestProjectUsecaseValidationAndPublicBoundary(t *testing.T) {
 	repo := newFakeProjectRepo()
 	uc := NewProjectUsecase(repo)
 	for name, mutate := range map[string]func(*Project){
+		"bad kind":       func(p *Project) { p.Kind = "misc" },
+		"bad stage":      func(p *Project) { p.Stage = "invalid" },
+		"bad demo":       func(p *Project) { p.DemoURL = "javascript:alert(1)" },
 		"bad slug":       func(p *Project) { p.Slug = "BAD" },
 		"external cover": func(p *Project) { p.CoverURL = "https://example.com/a.png" },
 		"bad screenshot": func(p *Project) { p.Screenshots = []string{"javascript:alert(1)"} },
@@ -123,6 +126,8 @@ func TestAboutUsecaseValidation(t *testing.T) {
 	}
 	for name, mutate := range map[string]func(*About){
 		"bad image":          func(a *About) { a.ProfileImage = "https://example.com/me.jpg" },
+		"remote qr":          func(a *About) { a.Contacts[0].QRCode = "https://example.com/qr.png" },
+		"no contact target":  func(a *About) { a.Contacts[0].Href = "" },
 		"javascript contact": func(a *About) { a.Contacts[0].Href = "javascript:alert(1)" },
 		"crlf mail":          func(a *About) { a.Contacts[0].Href = "mailto:test@example.com%0d%0aBcc:x@y.com" },
 		"invalid mail":       func(a *About) { a.Contacts[0].Href = "mailto:not-an-email" },

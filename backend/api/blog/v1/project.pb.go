@@ -26,28 +26,34 @@ const (
 )
 
 type Project struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Slug          string                 `protobuf:"bytes,2,opt,name=slug,proto3" json:"slug,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Summary       string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
-	Description   string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
-	Stack         []string               `protobuf:"bytes,6,rep,name=stack,proto3" json:"stack,omitempty"`
-	Role          string                 `protobuf:"bytes,7,opt,name=role,proto3" json:"role,omitempty"`
-	RepoUrl       string                 `protobuf:"bytes,8,opt,name=repo_url,json=repoUrl,proto3" json:"repo_url,omitempty"`
-	LiveUrl       string                 `protobuf:"bytes,9,opt,name=live_url,json=liveUrl,proto3" json:"live_url,omitempty"`
-	Emoji         string                 `protobuf:"bytes,10,opt,name=emoji,proto3" json:"emoji,omitempty"`
-	Year          string                 `protobuf:"bytes,11,opt,name=year,proto3" json:"year,omitempty"`
-	Featured      bool                   `protobuf:"varint,12,opt,name=featured,proto3" json:"featured,omitempty"`
-	CoverUrl      string                 `protobuf:"bytes,13,opt,name=cover_url,json=coverUrl,proto3" json:"cover_url,omitempty"`
-	Screenshots   []string               `protobuf:"bytes,14,rep,name=screenshots,proto3" json:"screenshots,omitempty"`
-	Problem       string                 `protobuf:"bytes,15,opt,name=problem,proto3" json:"problem,omitempty"`
-	Approach      string                 `protobuf:"bytes,16,opt,name=approach,proto3" json:"approach,omitempty"`
-	Outcome       string                 `protobuf:"bytes,17,opt,name=outcome,proto3" json:"outcome,omitempty"`
-	Published     bool                   `protobuf:"varint,18,opt,name=published,proto3" json:"published,omitempty"`
-	Sort          int32                  `protobuf:"varint,19,opt,name=sort,proto3" json:"sort,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Slug        string                 `protobuf:"bytes,2,opt,name=slug,proto3" json:"slug,omitempty"`
+	Name        string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Summary     string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
+	Description string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	Stack       []string               `protobuf:"bytes,6,rep,name=stack,proto3" json:"stack,omitempty"`
+	Role        string                 `protobuf:"bytes,7,opt,name=role,proto3" json:"role,omitempty"`
+	RepoUrl     string                 `protobuf:"bytes,8,opt,name=repo_url,json=repoUrl,proto3" json:"repo_url,omitempty"`
+	LiveUrl     string                 `protobuf:"bytes,9,opt,name=live_url,json=liveUrl,proto3" json:"live_url,omitempty"`
+	Emoji       string                 `protobuf:"bytes,10,opt,name=emoji,proto3" json:"emoji,omitempty"`
+	Year        string                 `protobuf:"bytes,11,opt,name=year,proto3" json:"year,omitempty"`
+	Featured    bool                   `protobuf:"varint,12,opt,name=featured,proto3" json:"featured,omitempty"`
+	CoverUrl    string                 `protobuf:"bytes,13,opt,name=cover_url,json=coverUrl,proto3" json:"cover_url,omitempty"`
+	Screenshots []string               `protobuf:"bytes,14,rep,name=screenshots,proto3" json:"screenshots,omitempty"`
+	Problem     string                 `protobuf:"bytes,15,opt,name=problem,proto3" json:"problem,omitempty"`
+	Approach    string                 `protobuf:"bytes,16,opt,name=approach,proto3" json:"approach,omitempty"`
+	Outcome     string                 `protobuf:"bytes,17,opt,name=outcome,proto3" json:"outcome,omitempty"`
+	Published   bool                   `protobuf:"varint,18,opt,name=published,proto3" json:"published,omitempty"`
+	Sort        int32                  `protobuf:"varint,19,opt,name=sort,proto3" json:"sort,omitempty"`
+	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt   *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Empty, product, open-source, experiment or commercial.
+	Kind *string `protobuf:"bytes,22,opt,name=kind,proto3,oneof" json:"kind,omitempty"`
+	// Empty, building, active, paused or archived. Independent of publication.
+	Stage *string `protobuf:"bytes,23,opt,name=stage,proto3,oneof" json:"stage,omitempty"`
+	// External HTTP(S) video demonstration.
+	DemoUrl       *string `protobuf:"bytes,24,opt,name=demo_url,json=demoUrl,proto3,oneof" json:"demo_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -227,6 +233,27 @@ func (x *Project) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *Project) GetKind() string {
+	if x != nil && x.Kind != nil {
+		return *x.Kind
+	}
+	return ""
+}
+
+func (x *Project) GetStage() string {
+	if x != nil && x.Stage != nil {
+		return *x.Stage
+	}
+	return ""
+}
+
+func (x *Project) GetDemoUrl() string {
+	if x != nil && x.DemoUrl != nil {
+		return *x.DemoUrl
+	}
+	return ""
 }
 
 type ProjectSet struct {
@@ -531,7 +558,7 @@ var File_blog_v1_project_proto protoreflect.FileDescriptor
 
 const file_blog_v1_project_proto_rawDesc = "" +
 	"\n" +
-	"\x15blog/v1/project.proto\x12\ablog.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe4\x04\n" +
+	"\x15blog/v1/project.proto\x12\ablog.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd8\x05\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\x04slug\x18\x02 \x01(\tB\x03\xe0A\x02R\x04slug\x12\x17\n" +
@@ -556,7 +583,13 @@ const file_blog_v1_project_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"b\n" +
+	"updated_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x17\n" +
+	"\x04kind\x18\x16 \x01(\tH\x00R\x04kind\x88\x01\x01\x12\x19\n" +
+	"\x05stage\x18\x17 \x01(\tH\x01R\x05stage\x88\x01\x01\x12\x1e\n" +
+	"\bdemo_url\x18\x18 \x01(\tH\x02R\ademoUrl\x88\x01\x01B\a\n" +
+	"\x05_kindB\b\n" +
+	"\x06_stageB\v\n" +
+	"\t_demo_url\"b\n" +
 	"\n" +
 	"ProjectSet\x12,\n" +
 	"\bprojects\x18\x01 \x03(\v2\x10.blog.v1.ProjectR\bprojects\x12&\n" +
@@ -641,6 +674,7 @@ func file_blog_v1_project_proto_init() {
 	if File_blog_v1_project_proto != nil {
 		return
 	}
+	file_blog_v1_project_proto_msgTypes[0].OneofWrappers = []any{}
 	file_blog_v1_project_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

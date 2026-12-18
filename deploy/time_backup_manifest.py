@@ -69,6 +69,7 @@ def inspect_dump(path):
     current = None
     ddl = []
     source_schema = None
+    showcase_columns = set()
     ended = False
     digest = hashlib.sha256()
     with gzip.open(path, 'rb') as stream:
@@ -88,6 +89,10 @@ def inspect_dump(path):
                 tables[current] = {'rows': 0, 'data': hashlib.sha256()}
                 continue
             if current is not None:
+                if current == 'projects':
+                    column = re.match(rb'^ +`(kind|stage|demo_url)` ', line)
+                    if column:
+                        showcase_columns.add(column[1])
                 ddl.append(raw)
                 if line.startswith(b') ENGINE=') and line.endswith(b';'):
                     tables[current]['ddl_sha256'] = hashlib.sha256(canonical_ddl(ddl)).hexdigest()
@@ -104,7 +109,7 @@ def inspect_dump(path):
                 if name == 'schema_migrations':
                     if source_schema is not None or match[2] != b'`version`, `dirty`':
                         raise ValueError('unsupported migration record')
-                    version = re.fullmatch(rb'\((20|21),0\)', match[3])
+                    version = re.fullmatch(rb'\((20|21|22|23),0\)', match[3])
                     if not version:
                         raise ValueError('unsupported or dirty schema')
                     source_schema = int(version[1])
@@ -117,8 +122,12 @@ def inspect_dump(path):
     if current is not None or not ended or source_schema is None:
         raise ValueError('incomplete fixed-format dump')
     marker = tables.get('time_contract')
-    if (source_schema == 21 and (marker is None or marker['rows'] != 1)) or (source_schema == 20 and marker is not None):
+    if (source_schema >= 21 and (marker is None or marker['rows'] != 1)) or (source_schema == 20 and marker is not None):
         raise ValueError('schema and contract marker differ')
+    if (source_schema >= 22) != ('moments' in tables):
+        raise ValueError('schema and moments table differ')
+    if len(showcase_columns) != (3 if source_schema == 23 else 0):
+        raise ValueError('schema and showcase columns differ')
     records = []
     for name, value in sorted(tables.items()):
         records.append({'name': name, 'rows': value['rows'], 'data_sha256': value['data'].hexdigest(), 'ddl_sha256': value['ddl_sha256']})

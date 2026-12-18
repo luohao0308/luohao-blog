@@ -15,7 +15,7 @@ interface SitemapProject {
   updated_at?: string | { seconds?: string | number }
 }
 
-const STATIC_PATHS = ['/', '/posts', '/series', '/projects', '/about', '/archives', '/tags', '/categories', '/ranking']
+const STATIC_PATHS = ['/', '/lab', '/moments', '/posts', '/series', '/projects', '/about', '/archives', '/tags', '/categories', '/ranking']
 const MAX_URLS = 50_000
 const MAX_XML_BYTES = 50 * 1024 * 1024
 const MAX_PAGES_PER_RESOURCE = 500

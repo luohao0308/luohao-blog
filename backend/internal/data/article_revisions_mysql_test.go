@@ -16,6 +16,59 @@ import (
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent"
 )
 
+func TestArticleTagConflictReadsCommittedMySQL(t *testing.T) {
+	dsn := os.Getenv("BLOG_REVISION_MYSQL_DSN")
+	if dsn == "" {
+		t.Skip("requires isolated BLOG_REVISION_MYSQL_DSN")
+	}
+	db, err := sql.Open("mysql", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.MySQL, db)))
+	t.Cleanup(func() { _ = client.Close() })
+	db.SetMaxOpenConns(4)
+	if err := runMigrations(db); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	repo := NewArticleRepo(&Data{db: client}, nil)
+	slug := "tag-race-" + uuid.NewString()
+	created, err := repo.CreateArticle(ctx, &biz.Article{Slug: slug, Title: "Original", ContentMD: "body"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	racedTag := slug + "-shared"
+	newTag := slug + "-only-here"
+	inserted := false
+	client.Tag.Use(func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, mutation ent.Mutation) (ent.Value, error) {
+			if !inserted {
+				inserted = true
+				// This independent write lands after the update transaction's
+				// read snapshot but before its batched insert.
+				if _, err := db.ExecContext(ctx,
+					"INSERT INTO tags (id, name, created_at, updated_at) VALUES (?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())",
+					uuid.NewString(), racedTag); err != nil {
+					return nil, err
+				}
+			}
+			return next.Mutate(ctx, mutation)
+		})
+	})
+	created.Title = "Updated"
+	created.Tags = []string{racedTag, newTag}
+	updated, err := repo.UpdateArticle(ctx, created)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !inserted || updated.Version != 2 || len(updated.Tags) != 2 || updated.Tags[0] != racedTag || updated.Tags[1] != newTag {
+		t.Fatalf("concurrent tag was not reconciled: %+v", updated)
+	}
+}
+
 // Opt-in only: the caller supplies a task-owned disposable MySQL database.
 func TestArticleCASMySQL(t *testing.T) {
 	dsn := os.Getenv("BLOG_REVISION_MYSQL_DSN")

@@ -8,9 +8,12 @@ export function cityAircraftFlight(w: number, h: number, time: number, boostPhas
   const leg = (time / 38 + .22 + boostPhase * .032) % 2
   const direction = leg < 1 ? 1 : -1
   const route = leg < 1 ? leg : 2 - leg
+  const baseAltitude = mobile
+    ? h * (direction > 0 ? .585 : .62)
+    : h * (direction > 0 ? .19 : .285)
   return {
     x: -72 + (w + 144) * route,
-    y: h * (mobile ? direction > 0 ? .585 : .62 : direction > 0 ? .19 : .285) + Math.sin(time * .14) * 3 - response * (mobile ? 3 : 5),
+    y: baseAltitude + Math.sin(time * .14) * 3 - response * (mobile ? 3 : 5),
     direction, response, scale: mobile ? .48 : .58,
   }
 }

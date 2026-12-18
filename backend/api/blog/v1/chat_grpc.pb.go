@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ChatService_Chat_FullMethodName = "/blog.v1.ChatService/Chat"
+	ChatService_CreatorDraft_FullMethodName = "/blog.v1.ChatService/CreatorDraft"
+	ChatService_Chat_FullMethodName         = "/blog.v1.ChatService/Chat"
 )
 
 // ChatServiceClient is the client API for ChatService service.
@@ -29,8 +30,10 @@ const (
 // ChatService answers visitor questions with retrieval-augmented generation:
 // the question is answered from the blog's published articles, and the reply
 // includes retrieved reference articles. Generation requires the LLM config;
-// retrieval reuses the hybrid article search. Authorization: public.
+// retrieval reuses the hybrid article search. Only Chat is public.
 type ChatServiceClient interface {
+	// Administrator only. Generates a draft without saving or publishing it.
+	CreatorDraft(ctx context.Context, in *CreatorDraftRequest, opts ...grpc.CallOption) (*CreatorDraftReply, error)
 	// Chat answers one question with citations. Rate limited per client IP.
 	// Returns INVALID_ARGUMENT when the query is empty or too long.
 	// Returns UNAVAILABLE when the LLM side is not configured.
@@ -43,6 +46,16 @@ type chatServiceClient struct {
 
 func NewChatServiceClient(cc grpc.ClientConnInterface) ChatServiceClient {
 	return &chatServiceClient{cc}
+}
+
+func (c *chatServiceClient) CreatorDraft(ctx context.Context, in *CreatorDraftRequest, opts ...grpc.CallOption) (*CreatorDraftReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreatorDraftReply)
+	err := c.cc.Invoke(ctx, ChatService_CreatorDraft_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *chatServiceClient) Chat(ctx context.Context, in *ChatRequest, opts ...grpc.CallOption) (*ChatReply, error) {
@@ -62,8 +75,10 @@ func (c *chatServiceClient) Chat(ctx context.Context, in *ChatRequest, opts ...g
 // ChatService answers visitor questions with retrieval-augmented generation:
 // the question is answered from the blog's published articles, and the reply
 // includes retrieved reference articles. Generation requires the LLM config;
-// retrieval reuses the hybrid article search. Authorization: public.
+// retrieval reuses the hybrid article search. Only Chat is public.
 type ChatServiceServer interface {
+	// Administrator only. Generates a draft without saving or publishing it.
+	CreatorDraft(context.Context, *CreatorDraftRequest) (*CreatorDraftReply, error)
 	// Chat answers one question with citations. Rate limited per client IP.
 	// Returns INVALID_ARGUMENT when the query is empty or too long.
 	// Returns UNAVAILABLE when the LLM side is not configured.
@@ -78,6 +93,9 @@ type ChatServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedChatServiceServer struct{}
 
+func (UnimplementedChatServiceServer) CreatorDraft(context.Context, *CreatorDraftRequest) (*CreatorDraftReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreatorDraft not implemented")
+}
 func (UnimplementedChatServiceServer) Chat(context.Context, *ChatRequest) (*ChatReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method Chat not implemented")
 }
@@ -100,6 +118,24 @@ func RegisterChatServiceServer(s grpc.ServiceRegistrar, srv ChatServiceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&ChatService_ServiceDesc, srv)
+}
+
+func _ChatService_CreatorDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreatorDraftRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChatServiceServer).CreatorDraft(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChatService_CreatorDraft_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChatServiceServer).CreatorDraft(ctx, req.(*CreatorDraftRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _ChatService_Chat_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -127,6 +163,10 @@ var ChatService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "blog.v1.ChatService",
 	HandlerType: (*ChatServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "CreatorDraft",
+			Handler:    _ChatService_CreatorDraft_Handler,
+		},
 		{
 			MethodName: "Chat",
 			Handler:    _ChatService_Chat_Handler,

@@ -61,7 +61,7 @@ func RestoreComplete(ctx context.Context, db *sql.DB, dir string, r RestoreRecei
 		return ErrContract
 	}
 	status, e := Inspect(ctx, db, dir)
-	if e != nil || status.Schema != 21 || status.Dirty || !ValidMarker(status.Marker, status.Target) {
+	if e != nil || !supportsUTC(status.Schema) || status.Dirty || !ValidMarker(status.Marker, status.Target) {
 		return ErrContract
 	}
 	s.Status = "ready"

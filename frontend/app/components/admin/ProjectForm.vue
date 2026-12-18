@@ -14,6 +14,9 @@ const uploading = ref(false)
 const mediaNotice = ref<{ kind: 'ok' | 'error', text: string } | null>(null)
 
 const form = reactive<Project>({
+  kind: props.initial?.kind || '',
+  stage: props.initial?.stage || '',
+  demo_url: props.initial?.demo_url ?? '',
   slug: props.initial?.slug ?? '',
   name: props.initial?.name ?? '',
   summary: props.initial?.summary ?? '',
@@ -43,6 +46,7 @@ const rules: FormRules = {
   name: { required: true, message: '请输入项目名称', trigger: 'blur' },
   summary: { required: true, message: '请输入项目摘要', trigger: 'blur' },
   repo_url: { validator: validHTTP, message: '源码链接必须是 http/https 地址', trigger: 'blur' },
+  demo_url: { validator: validHTTP, message: '演示链接必须是 http/https 地址', trigger: 'blur' },
   live_url: { validator: validHTTP, message: '在线链接必须是 http/https 地址', trigger: 'blur' },
 }
 
@@ -104,6 +108,19 @@ function submit(event?: Event) {
       <div class="grid gap-x-6 sm:grid-cols-2">
         <NFormItem label="角色" path="role"><NInput v-model:value="form.role" /></NFormItem>
         <NFormItem label="技术栈" path="stack"><NDynamicTags v-model:value="form.stack" /></NFormItem>
+        <NFormItem label="作品类型" path="kind">
+          <select v-model="form.kind" aria-label="作品类型" class="w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-page)] p-2">
+            <option value="">沿用默认分类</option>
+            <option v-for="(label, key) in projectKinds" :key="key" :value="key">{{ label }}</option>
+          </select>
+        </NFormItem>
+        <NFormItem label="维护状态" path="stage">
+          <select v-model="form.stage" aria-label="维护状态" class="w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-page)] p-2">
+            <option value="">不展示</option>
+            <option v-for="(label, key) in projectStages" :key="key" :value="key">{{ label }}</option>
+          </select>
+        </NFormItem>
+        <NFormItem label="演示视频链接" path="demo_url"><NInput v-model:value="form.demo_url" placeholder="https://" /></NFormItem>
         <NFormItem label="源码链接" path="repo_url"><NInput v-model:value="form.repo_url" placeholder="https://" /></NFormItem>
         <NFormItem label="在线链接" path="live_url"><NInput v-model:value="form.live_url" placeholder="https://" /></NFormItem>
         <NFormItem label="年份" path="year"><NInput v-model:value="form.year" /></NFormItem>

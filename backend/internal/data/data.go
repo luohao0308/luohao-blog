@@ -22,7 +22,7 @@ import (
 )
 
 // ProviderSet is data providers.
-var ProviderSet = wire.NewSet(NewOfficialAccountPublisher, NewWechatSyncSettings, NewWechatSyncRepo, NewData, NewRedis, NewTokenIssuer, NewSessionRepo, NewRateLimiter, NewRegisterRateLimiter, NewEmailRateLimiter, NewAccountEmailTokenRepo, NewAccountMailSender, NewAccountEmailSettings, NewCommentRateLimiter, NewCommentModerationPolicy, NewSubscribeRateLimiter, NewRefreshTokenTTL, NewAuthorizer, NewArticleRepo, NewCategoryRepo, NewProjectRepo, NewAboutRepo, NewCollectionRepo, NewCommentRepo, NewSubscriberRepo, NewUserRepo, NewAvatarStore, NewMediaStore, NewEsIndexer, NewChatLLM, NewChatRateLimiter, NewSearchRateLimiter, NewWechatClient, NewWechatBindingStore, NewWechatSafetyCache, NewConfiguredWechatContentSafetyClient, NewMiniCommentLimiter, NewMiniCommentRepo)
+var ProviderSet = wire.NewSet(NewOfficialAccountPublisher, NewWechatSyncSettings, NewWechatSyncRepo, NewData, NewRedis, NewTokenIssuer, NewSessionRepo, NewRateLimiter, NewRegisterRateLimiter, NewEmailRateLimiter, NewAccountEmailTokenRepo, NewAccountMailSender, NewAccountEmailSettings, NewCommentRateLimiter, NewCommentModerationPolicy, NewSubscribeRateLimiter, NewRefreshTokenTTL, NewAuthorizer, NewArticleRepo, NewCategoryRepo, NewProjectRepo, NewAboutRepo, NewMomentRepo, NewAnalyticsRepo, NewCollectionRepo, NewCommentRepo, NewSubscriberRepo, NewUserRepo, NewAvatarStore, NewMediaStore, NewEsIndexer, NewChatLLM, NewChatRateLimiter, NewSearchRateLimiter, NewWechatClient, NewWechatBindingStore, NewWechatSafetyCache, NewConfiguredWechatContentSafetyClient, NewMiniCommentLimiter, NewMiniCommentRepo)
 
 // runMigrations applies all pending migrations idempotently from the embedded
 // migrations.FS. The MySQL DSN must enable multiStatements for

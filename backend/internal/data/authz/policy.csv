@@ -11,6 +11,7 @@ p, public, /v1/articles/{slug}/view, POST
 p, public, /v1/articles/{slug}/like, POST
 p, public, /v1/search/articles, GET
 p, public, /v1/chat, POST
+p, admin, /v1/admin/creator/draft, POST
 p, public, /v1/auth/login, POST
 p, public, /v1/auth/register, POST
 p, public, /v1/auth/refresh, POST
@@ -31,6 +32,7 @@ p, public, /blog.v1.ArticleService/MarkArticleViewed, *
 p, public, /blog.v1.ArticleService/MarkArticleLiked, *
 p, public, /blog.v1.ArticleSearchService/SearchArticles, *
 p, public, /blog.v1.ChatService/Chat, *
+p, admin, /blog.v1.ChatService/CreatorDraft, *
 p, public, /blog.v1.AuthService/Login, *
 p, public, /blog.v1.AuthService/Register, *
 p, public, /blog.v1.AuthService/Refresh, *
@@ -79,7 +81,9 @@ p, admin, /v1/admin/projects/{slug}, DELETE
 p, admin, /blog.v1.ProjectService/CreateProject, *
 p, admin, /blog.v1.ProjectService/UpdateProject, *
 p, admin, /blog.v1.ProjectService/ArchiveProject, *
+p, admin, /v1/admin/about, GET
 p, admin, /v1/admin/about, PUT
+p, admin, /blog.v1.AboutService/GetAdminAbout, *
 p, admin, /blog.v1.AboutService/UpdateAbout, *
 
 # --- public: category reads (single-level taxonomy for navigation) ---
@@ -166,3 +170,19 @@ p, admin, /v1/comments/{id}/author-reply, GET
 p, admin, /v1/comments/{id}/author-reply, PUT
 p, admin, /blog.v1.CommentService/GetAuthorReply, *
 p, admin, /blog.v1.CommentService/PutAuthorReply, *
+
+# Moments
+p, public, /v1/moments/list, GET
+p, admin, /v1/admin/moments/list, GET
+p, admin, /v1/admin/moments, POST
+p, admin, /v1/admin/moments/{moment.id}, PUT
+p, public, /blog.v1.MomentService/ListMoments, *
+p, admin, /blog.v1.MomentService/ListAdminMoments, *
+p, admin, /blog.v1.MomentService/CreateMoment, *
+p, admin, /blog.v1.MomentService/UpdateMoment, *
+
+# Aggregate analytics
+p, public, /v1/analytics/events, POST
+p, admin, /v1/admin/analytics, GET
+p, public, /blog.v1.AnalyticsService/RecordEvent, *
+p, admin, /blog.v1.AnalyticsService/GetAnalytics, *

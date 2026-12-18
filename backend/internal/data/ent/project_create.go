@@ -95,6 +95,48 @@ func (_c *ProjectCreate) SetStack(v []string) *ProjectCreate {
 	return _c
 }
 
+// SetKind sets the "kind" field.
+func (_c *ProjectCreate) SetKind(v string) *ProjectCreate {
+	_c.mutation.SetKind(v)
+	return _c
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_c *ProjectCreate) SetNillableKind(v *string) *ProjectCreate {
+	if v != nil {
+		_c.SetKind(*v)
+	}
+	return _c
+}
+
+// SetStage sets the "stage" field.
+func (_c *ProjectCreate) SetStage(v string) *ProjectCreate {
+	_c.mutation.SetStage(v)
+	return _c
+}
+
+// SetNillableStage sets the "stage" field if the given value is not nil.
+func (_c *ProjectCreate) SetNillableStage(v *string) *ProjectCreate {
+	if v != nil {
+		_c.SetStage(*v)
+	}
+	return _c
+}
+
+// SetDemoURL sets the "demo_url" field.
+func (_c *ProjectCreate) SetDemoURL(v string) *ProjectCreate {
+	_c.mutation.SetDemoURL(v)
+	return _c
+}
+
+// SetNillableDemoURL sets the "demo_url" field if the given value is not nil.
+func (_c *ProjectCreate) SetNillableDemoURL(v *string) *ProjectCreate {
+	if v != nil {
+		_c.SetDemoURL(*v)
+	}
+	return _c
+}
+
 // SetRole sets the "role" field.
 func (_c *ProjectCreate) SetRole(v string) *ProjectCreate {
 	_c.mutation.SetRole(v)
@@ -326,6 +368,18 @@ func (_c *ProjectCreate) defaults() {
 		v := project.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		v := project.DefaultKind
+		_c.mutation.SetKind(v)
+	}
+	if _, ok := _c.mutation.Stage(); !ok {
+		v := project.DefaultStage
+		_c.mutation.SetStage(v)
+	}
+	if _, ok := _c.mutation.DemoURL(); !ok {
+		v := project.DefaultDemoURL
+		_c.mutation.SetDemoURL(v)
+	}
 	if _, ok := _c.mutation.Role(); !ok {
 		v := project.DefaultRole
 		_c.mutation.SetRole(v)
@@ -394,6 +448,30 @@ func (_c *ProjectCreate) check() error {
 	}
 	if _, ok := _c.mutation.Stack(); !ok {
 		return &ValidationError{Name: "stack", err: errors.New(`ent: missing required field "Project.stack"`)}
+	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "Project.kind"`)}
+	}
+	if v, ok := _c.mutation.Kind(); ok {
+		if err := project.KindValidator(v); err != nil {
+			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Project.kind": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Stage(); !ok {
+		return &ValidationError{Name: "stage", err: errors.New(`ent: missing required field "Project.stage"`)}
+	}
+	if v, ok := _c.mutation.Stage(); ok {
+		if err := project.StageValidator(v); err != nil {
+			return &ValidationError{Name: "stage", err: fmt.Errorf(`ent: validator failed for field "Project.stage": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.DemoURL(); !ok {
+		return &ValidationError{Name: "demo_url", err: errors.New(`ent: missing required field "Project.demo_url"`)}
+	}
+	if v, ok := _c.mutation.DemoURL(); ok {
+		if err := project.DemoURLValidator(v); err != nil {
+			return &ValidationError{Name: "demo_url", err: fmt.Errorf(`ent: validator failed for field "Project.demo_url": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Role(); !ok {
 		return &ValidationError{Name: "role", err: errors.New(`ent: missing required field "Project.role"`)}
@@ -522,6 +600,18 @@ func (_c *ProjectCreate) createSpec() (*Project, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Stack(); ok {
 		_spec.SetField(project.FieldStack, field.TypeJSON, value)
 		_node.Stack = value
+	}
+	if value, ok := _c.mutation.Kind(); ok {
+		_spec.SetField(project.FieldKind, field.TypeString, value)
+		_node.Kind = value
+	}
+	if value, ok := _c.mutation.Stage(); ok {
+		_spec.SetField(project.FieldStage, field.TypeString, value)
+		_node.Stage = value
+	}
+	if value, ok := _c.mutation.DemoURL(); ok {
+		_spec.SetField(project.FieldDemoURL, field.TypeString, value)
+		_node.DemoURL = value
 	}
 	if value, ok := _c.mutation.Role(); ok {
 		_spec.SetField(project.FieldRole, field.TypeString, value)

@@ -10,12 +10,14 @@ import (
 	"go.einride.tech/aip/fieldmask"
 	"go.einride.tech/aip/pagination"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 var allowedProjectUpdateMaskPaths = map[string]struct{}{
 	"name": {}, "summary": {}, "description": {}, "stack": {}, "role": {}, "repo_url": {},
 	"live_url": {}, "emoji": {}, "year": {}, "featured": {}, "cover_url": {}, "screenshots": {},
+	"kind": {}, "stage": {}, "demo_url": {},
 	"problem": {}, "approach": {}, "outcome": {}, "published": {}, "sort": {},
 }
 
@@ -91,17 +93,28 @@ func (s *ProjectService) UpdateProject(ctx context.Context, req *v1.UpdateProjec
 	if req.GetProject().GetSlug() == "" || req.GetUpdateMask() == nil || len(req.GetUpdateMask().GetPaths()) == 0 {
 		return nil, biz.ErrProjectInvalidArgument
 	}
+	patch := req.GetProject()
+	// A legacy editor may send its full mask without values for newer optional fields.
+	// Only an explicitly present empty string should clear one.
+	mask := &fieldmaskpb.FieldMask{}
 	for _, path := range req.GetUpdateMask().GetPaths() {
 		if _, ok := allowedProjectUpdateMaskPaths[path]; !ok {
 			return nil, biz.ErrProjectInvalidArgument.WithCause(errors.New("unknown update_mask path: " + path))
 		}
+		if (path == "kind" && patch.Kind == nil) || (path == "stage" && patch.Stage == nil) || (path == "demo_url" && patch.DemoUrl == nil) {
+			continue
+		}
+		mask.Paths = append(mask.Paths, path)
 	}
 	current, err := s.uc.Get(ctx, req.GetProject().GetSlug())
 	if err != nil {
 		return nil, err
 	}
 	currentDTO := convertProjectReply(current)
-	fieldmask.Update(req.GetUpdateMask(), currentDTO, req.GetProject())
+	if len(mask.Paths) == 0 {
+		return currentDTO, nil
+	}
+	fieldmask.Update(mask, currentDTO, patch)
 	updated, err := s.uc.Update(ctx, convertProject(currentDTO))
 	if err != nil {
 		return nil, err
@@ -120,11 +133,11 @@ func convertProject(in *v1.Project) *biz.Project {
 	if in == nil {
 		return nil
 	}
-	return &biz.Project{Slug: in.GetSlug(), Name: in.GetName(), Summary: in.GetSummary(), Description: in.GetDescription(), Stack: append([]string(nil), in.GetStack()...), Role: in.GetRole(), RepoURL: in.GetRepoUrl(), LiveURL: in.GetLiveUrl(), Emoji: in.GetEmoji(), Year: in.GetYear(), Featured: in.GetFeatured(), CoverURL: in.GetCoverUrl(), Screenshots: append([]string(nil), in.GetScreenshots()...), Problem: in.GetProblem(), Approach: in.GetApproach(), Outcome: in.GetOutcome(), Published: in.GetPublished(), Sort: in.GetSort()}
+	return &biz.Project{Kind: in.GetKind(), Stage: in.GetStage(), DemoURL: in.GetDemoUrl(), Slug: in.GetSlug(), Name: in.GetName(), Summary: in.GetSummary(), Description: in.GetDescription(), Stack: append([]string(nil), in.GetStack()...), Role: in.GetRole(), RepoURL: in.GetRepoUrl(), LiveURL: in.GetLiveUrl(), Emoji: in.GetEmoji(), Year: in.GetYear(), Featured: in.GetFeatured(), CoverURL: in.GetCoverUrl(), Screenshots: append([]string(nil), in.GetScreenshots()...), Problem: in.GetProblem(), Approach: in.GetApproach(), Outcome: in.GetOutcome(), Published: in.GetPublished(), Sort: in.GetSort()}
 }
 func convertProjectReply(in *biz.Project) *v1.Project {
 	if in == nil {
 		return nil
 	}
-	return &v1.Project{Id: in.ID.String(), Slug: in.Slug, Name: in.Name, Summary: in.Summary, Description: in.Description, Stack: in.Stack, Role: in.Role, RepoUrl: in.RepoURL, LiveUrl: in.LiveURL, Emoji: in.Emoji, Year: in.Year, Featured: in.Featured, CoverUrl: in.CoverURL, Screenshots: in.Screenshots, Problem: in.Problem, Approach: in.Approach, Outcome: in.Outcome, Published: in.Published, Sort: in.Sort, CreatedAt: timestamppb.New(in.CreatedAt), UpdatedAt: timestamppb.New(in.UpdatedAt)}
+	return &v1.Project{Kind: &in.Kind, Stage: &in.Stage, DemoUrl: &in.DemoURL, Id: in.ID.String(), Slug: in.Slug, Name: in.Name, Summary: in.Summary, Description: in.Description, Stack: in.Stack, Role: in.Role, RepoUrl: in.RepoURL, LiveUrl: in.LiveURL, Emoji: in.Emoji, Year: in.Year, Featured: in.Featured, CoverUrl: in.CoverURL, Screenshots: in.Screenshots, Problem: in.Problem, Approach: in.Approach, Outcome: in.Outcome, Published: in.Published, Sort: in.Sort, CreatedAt: timestamppb.New(in.CreatedAt), UpdatedAt: timestamppb.New(in.UpdatedAt)}
 }

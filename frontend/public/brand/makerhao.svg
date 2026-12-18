@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="MakerHao">
+ <rect width="120" height="120" rx="30" fill="#173edf"/>
+ <path d="M23 87V36l37 37 37-37v51" fill="none" stroke="white" stroke-width="13" stroke-linejoin="round"/>
+ <path d="m60 23 13 13-13 13-13-13z" fill="#66f1cf"/>
+</svg>

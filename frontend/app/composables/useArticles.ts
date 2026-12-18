@@ -65,7 +65,7 @@ export function useArticleBySlug(slug: string) {
 }
 
 // The directory preserves ordering and facets without sending Markdown or HTML.
-function usePublishedArticleDirectory() {
+export function usePublishedArticleDirectory() {
   const requestFetch = useRequestFetch()
   return async () => {
     const articles: Article[] = []
@@ -99,16 +99,17 @@ export function usePublishedArticles() {
   return useAsyncData('published-articles', usePublishedArticleDirectory())
 }
 
+export const seriesEntrySlugs = ['article-cas-revisions-case-study', 'forge-harness-project']
+
 export function useHomepageArticles() {
   const fetchDirectory = usePublishedArticleDirectory()
   return useAsyncData('homepage-articles', async () => {
     const articles = await fetchDirectory()
+    const earlier = articles.slice(3)
+    const featured = earlier.filter(article => article.featured)
     return {
       latest: articles.slice(0, 3),
-      articleCount: articles.length,
-      tagCount: new Set(articles.flatMap(article => article.tags ?? [])).size,
-      latestUpdated: articles.reduce<ArticleTimestamp | undefined>((latest, article) =>
-        articleDate(article.updated_at) > articleDate(latest) ? article.updated_at : latest, undefined),
+      featured: (featured.length ? featured : earlier.filter(article => seriesEntrySlugs.includes(article.slug))).slice(0, 2),
     }
   })
 }

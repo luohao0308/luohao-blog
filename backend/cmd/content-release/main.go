@@ -330,7 +330,7 @@ func (r *runner) check(ctx context.Context, o operation) (proto.Message, error) 
 		m = p
 		t = p.UpdatedAt
 	case "update_about":
-		b, e := r.b.GetAbout(ctx, &v1.GetAboutRequest{})
+		b, e := r.b.GetAdminAbout(ctx, &v1.GetAboutRequest{})
 		if e != nil {
 			return nil, e
 		}
@@ -384,7 +384,7 @@ func mergeAbout(current *v1.About, raw []byte) (*v1.About, error) {
 	fieldmask.Update(&fieldmaskpb.FieldMask{Paths: aboutPaths}, out, patch)
 	return out, nil
 }
-func (r *runner) write(ctx context.Context, o operation) error {
+func (r *runner) write(ctx context.Context, o operation, checked proto.Message) error {
 	switch o.Kind {
 	case "create_article", "update_article":
 		a := &v1.Article{}
@@ -418,15 +418,16 @@ func (r *runner) write(ctx context.Context, o operation) error {
 		_, err := r.p.UpdateProject(ctx, &v1.UpdateProjectRequest{Project: p, UpdateMask: &fieldmaskpb.FieldMask{Paths: o.Mask}})
 		return err
 	case "update_about":
-		current, err := r.b.GetAbout(ctx, &v1.GetAboutRequest{})
-		if err != nil {
-			return err
+		// Re-reading here would grant an old patch the ETag of a concurrent edit.
+		current, ok := checked.(*v1.About)
+		if !ok || current.GetEtag() == "" {
+			return errRelease
 		}
 		merged, err := mergeAbout(current, o.Fields)
 		if err != nil {
 			return err
 		}
-		_, err = r.b.UpdateAbout(ctx, &v1.UpdateAboutRequest{About: merged})
+		_, err = r.b.UpdateAbout(ctx, &v1.UpdateAboutRequest{About: merged, ReplaceContacts: true})
 		return err
 	}
 	return errRelease
@@ -532,7 +533,7 @@ func run() error {
 			}
 			snapshots = append(snapshots, raw)
 		}
-		if e = r.write(ctx, o); e != nil {
+		if e = r.write(ctx, o, m); e != nil {
 			return e
 		}
 		fmt.Printf("kind=%s slug=%s status=preflight count=1\n", o.Kind, o.Slug)
@@ -556,10 +557,11 @@ func run() error {
 		if err = schemaGate(ctx, db); err != nil {
 			return err
 		}
-		if _, err = r.check(ctx, o); err != nil {
+		checked, err := r.check(ctx, o)
+		if err != nil {
 			return err
 		}
-		if err = r.write(ctx, o); err != nil {
+		if err = r.write(ctx, o, checked); err != nil {
 			return err
 		}
 		if strict.err != nil {

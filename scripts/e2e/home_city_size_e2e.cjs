@@ -12,6 +12,18 @@ const fixturePort = Number(process.env.BLOG_E2E_FIXTURE_PORT || 14341)
 const base = `http://127.0.0.1:${port}`
 const dev = process.argv.includes('--dev')
 
+async function assertCityBackingSize(page) {
+  const dimensions = await page.locator('.home-visual canvas').evaluate(canvas => ({
+    width: canvas.clientWidth,
+    height: canvas.clientHeight,
+    bufferWidth: canvas.width,
+    bufferHeight: canvas.height,
+    ratio: Math.min(devicePixelRatio, 1.5),
+  }))
+  assert(Math.abs(dimensions.width * dimensions.ratio - dimensions.bufferWidth) <= 2, JSON.stringify(dimensions))
+  assert(Math.abs(dimensions.height * dimensions.ratio - dimensions.bufferHeight) <= 2, JSON.stringify(dimensions))
+}
+
 async function main() {
   fs.mkdirSync(output, { recursive: true })
   process.env.BLOG_E2E_FIXTURE_PORT = String(fixturePort)
@@ -38,6 +50,22 @@ async function main() {
     }
     assert(ready, 'task frontend did not become ready')
     browser = await chromium.launch({ headless: true, executablePath: process.env.BLOG_E2E_CHROMIUM || undefined })
+    // A fresh visit paints the canvas while the hero is under a 3D transform.
+    // Its backing store must track layout dimensions throughout the entrance.
+    for (const width of [1440, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' })
+      await page.goto(base, { waitUntil: 'domcontentloaded' })
+      await page.waitForFunction(() => {
+        const hero = document.querySelector('.home-hero')
+        const canvas = hero?.querySelector('canvas')
+        return Number(canvas?.dataset.labFrame) > 0 && getComputedStyle(hero).transform !== 'none'
+      })
+      await assertCityBackingSize(page)
+      await page.waitForFunction(() => document.querySelector('[data-home-root]')?.dataset.homeMotion === 'idle')
+      await assertCityBackingSize(page)
+      await page.screenshot({ path: path.join(output, `home-after-entrance-${width}.png`) })
+      await page.close()
+    }
     for (const width of [1440, 1024, 768, 640, 390, 320]) for (const theme of ['light', 'dark']) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme, reducedMotion: 'reduce' })
       await context.addInitScript(({ theme }) => {
@@ -87,15 +115,15 @@ async function main() {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 1000 })
       await page.waitForFunction(() => {
-        const visual = document.querySelector('.home-visual').getBoundingClientRect()
-        const canvas = document.querySelector('.home-visual canvas').getBoundingClientRect()
-        return Math.abs(visual.width - canvas.width) < 1 && Math.abs(visual.height - canvas.height) < 1
+        const canvas = document.querySelector('.home-visual canvas')
+        return Math.abs(canvas.clientWidth - canvas.width) <= 1 && Math.abs(canvas.clientHeight - canvas.height) <= 1
       })
+      await assertCityBackingSize(page)
       assert.equal(await page.locator('.home-visual canvas').getAttribute('data-render-state'), 'running')
     }
     await context.close()
     fs.writeFileSync(path.join(output, 'results.json'), JSON.stringify({ passed: true, results, resizeAndMotion: true }, null, 2))
-    console.log(`PASS: ${results.length} responsive/theme cases, painted coverage, keyboard interaction, resize and motion`)
+    console.log(`PASS: ${results.length} responsive/theme cases, first-visit entrance, painted coverage, keyboard interaction, resize and motion`)
   } finally {
     await browser?.close()
     if (!exited) {

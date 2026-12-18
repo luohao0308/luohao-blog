@@ -9,7 +9,7 @@ def camel_to_snake(s):
     return re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', s).lower()
 
 targets = [
-    "pageSize","pageToken","orderBy","updateMask",
+    "demoUrl","projectSlug","linkUrl","replaceContacts","qrCode","pageSize","pageToken","orderBy","updateMask",
     "actorId", "categoryId", "expectedVersion", "articleSlug","sectionTitle","topK","canRetry","checkedAt","semanticReady",
     "contentMd","contentHtml","publishedAt",
     "createdAt","updatedAt","viewCount","nextPageToken","searchOutcome"

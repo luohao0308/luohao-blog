@@ -7,6 +7,7 @@ const props = defineProps<{
   coverSrc?: string
   coverAlt?: string
 }>()
+const kind = computed(() => projectKind(props.project))
 const projectTo = computed(() => `/projects/${encodeURIComponent(props.project.slug)}`)
 const openProject = useArticleExpansion('[data-project-detail]')
 const editorialCover = computed(() => projectImages[props.project.slug])
@@ -30,8 +31,8 @@ const showCover = computed(() => coverUrl.value && coverUrl.value !== failedCove
     </div>
     <div class="editorial-body">
       <div class="editorial-meta">
-        <span class="editorial-topic">{{ project.role }}</span>
-        <span>{{ project.year }}</span>
+        <span class="editorial-topic">{{ kind ? projectKinds[kind] : project.role }}</span>
+        <span>{{ project.stage ? projectStages[project.stage] : project.year }}</span>
       </div>
       <div class="editorial-copy">
         <h2 class="editorial-heading">

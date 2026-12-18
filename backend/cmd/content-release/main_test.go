@@ -82,7 +82,7 @@ func TestManifestAndHash(t *testing.T) {
 }
 func TestSchemaVersionGate(t *testing.T) {
 	want, err := highestMigration()
-	if err != nil || want != 21 {
+	if err != nil || want != 23 {
 		t.Fatalf("migration source: %d %v", want, err)
 	}
 	for _, tc := range []struct {
@@ -106,6 +106,48 @@ func TestAboutPreservesMediaAndContacts(t *testing.T) {
 	}
 	if merged.Id != current.Id || merged.ProfileImage != current.ProfileImage || !proto.Equal(merged.Contacts[0], current.Contacts[0]) || !proto.Equal(merged.RepresentativeLinks[0], current.RepresentativeLinks[0]) || merged.Name == "" {
 		t.Fatal("lost preserved fields")
+	}
+}
+
+type aboutMemory struct {
+	value *biz.About
+	reads int
+}
+
+func (m *aboutMemory) GetAbout(context.Context) (*biz.About, error) {
+	m.reads++
+	return m.value, nil
+}
+
+func (m *aboutMemory) UpdateAbout(_ context.Context, a *biz.About) (*biz.About, error) {
+	if a.ETag != m.value.ETag {
+		return nil, errRelease
+	}
+	m.value = a
+	return a, nil
+}
+
+func TestAboutWriteUsesCheckedSnapshot(t *testing.T) {
+	ctx := context.Background()
+	now := time.Unix(100, 0).UTC()
+	m := &aboutMemory{value: &biz.About{ETag: "checked", Name: "initial", UpdatedAt: now}}
+	r := &runner{b: service.NewAboutService(biz.NewAboutUsecase(m))}
+	op := operation{Kind: "update_about", Expected: now.Format(time.RFC3339), Fields: json.RawMessage(`{"name":"release"}`)}
+	checked, err := r.check(ctx, op)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A concurrent edit can share the checked timestamp's second.
+	m.value = &biz.About{ETag: "new", Name: "concurrent", UpdatedAt: now}
+	if err = r.write(ctx, op, checked); err != errRelease || m.value.Name != "concurrent" || m.reads != 1 {
+		t.Fatalf("stale release: error=%v, name=%q, reads=%d", err, m.value.Name, m.reads)
+	}
+	current, err := r.check(ctx, op)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = r.write(ctx, op, current); err != nil || m.value.Name != "release" || m.reads != 2 {
+		t.Fatalf("fresh release: error=%v, name=%q, reads=%d", err, m.value.Name, m.reads)
 	}
 }
 
@@ -133,14 +175,14 @@ func TestArticlePreflightRendersWithoutWriting(t *testing.T) {
 	ar := &articles{ArticleRepo: m, dry: true, created: map[string]*biz.Article{}}
 	r := &runner{a: service.NewArticleService(biz.NewArticleUsecase(ar, nil)), articleVersions: map[string]uint64{b.Operations[0].Slug: 1}}
 	ctx := biz.NewAuthContext(context.Background(), &biz.Claims{Role: biz.UserRoleAdmin})
-	if err = r.write(ctx, b.Operations[0]); err != nil {
+	if err = r.write(ctx, b.Operations[0], nil); err != nil {
 		t.Fatal(err)
 	}
 	if m.writes != 0 {
 		t.Fatal("preflight wrote")
 	}
 	ar.dry = false
-	if err = r.write(ctx, b.Operations[0]); err != nil {
+	if err = r.write(ctx, b.Operations[0], nil); err != nil {
 		t.Fatal(err)
 	}
 	if m.writes != 1 || m.value.ContentHTML == "" || m.value.CoverURL != "/v1/assets/media/0123456789abcdef0123456789abcdef.webp" || m.value.CategorySlug != "engineering" || !m.value.Featured || !m.value.PublishedAt.Equal(stamp) {
@@ -184,14 +226,14 @@ func TestProjectPreservesMedia(t *testing.T) {
 	m := &projectMemory{value: &biz.Project{Slug: b.Operations[7].Slug, Name: "old", CoverURL: media, Screenshots: []string{media}, Published: true}}
 	pr := &projects{ProjectRepo: m, dry: true}
 	r := &runner{p: service.NewProjectService(biz.NewProjectUsecase(pr))}
-	if err = r.write(context.Background(), b.Operations[7]); err != nil {
+	if err = r.write(context.Background(), b.Operations[7], nil); err != nil {
 		t.Fatal(err)
 	}
 	if m.writes != 0 {
 		t.Fatal("dry run wrote project")
 	}
 	pr.dry = false
-	if err = r.write(context.Background(), b.Operations[7]); err != nil {
+	if err = r.write(context.Background(), b.Operations[7], nil); err != nil {
 		t.Fatal(err)
 	}
 	if m.value.CoverURL != media || len(m.value.Screenshots) != 1 || m.value.Screenshots[0] != media {

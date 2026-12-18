@@ -79,7 +79,6 @@ func NewArticleService(uc *biz.ArticleUsecase) *ArticleService {
 }
 
 // CreateArticle creates an article.
-// TODO(M1/S3): render content_md into content_html via goldmark.
 func (s *ArticleService) CreateArticle(ctx context.Context, req *v1.CreateArticleRequest) (*v1.Article, error) {
 	article, err := s.uc.CreateArticle(ctx, convertArticle(req.GetArticle()))
 	if err != nil {

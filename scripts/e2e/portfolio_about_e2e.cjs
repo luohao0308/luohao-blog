@@ -17,7 +17,7 @@ function project(overrides = {}) {
 }
 
 async function installRoutes(page, state) {
-  await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'admin-token', token_type: 'Bearer', expires_in: 900, user: { id: 'admin', email: 'author@example.com', display_name: 'Author', role: 2 } }) }))
+  await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'admin-token', token_type: 'Bearer', expires_in: 900, user: { id: 'admin', email: 'author@example.com', display_name: 'Author', role: 1 } }) }))
   await page.route('**/api/v1/admin/media/images', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: '/v1/assets/media/abcdefabcdefabcdefabcdefabcdefab.jpg' }) }))
   await page.route('**/api/v1/assets/media/*', route => route.fulfill({ status: 200, contentType: 'image/png', body: pixelPng }))
   await page.route('**/api/v1/projects/list**', (route) => {
@@ -56,7 +56,8 @@ async function installRoutes(page, state) {
     const found = state.projects.find(item => item.slug === slug && (admin || item.published))
     return route.fulfill({ status: found ? 200 : 404, contentType: 'application/json', body: JSON.stringify(found || {}) })
   })
-  await page.route('**/api/v1/admin/about', async (route) => {
+  await page.route('**/api/v1/admin/about', route => route.fulfill({ json: state.about }))
+  await page.route('**/api/v1/admin/about?replace_contacts=true', async (route) => {
     state.about = { ...route.request().postDataJSON(), updated_at: new Date().toISOString() }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(state.about) })
   })
@@ -124,7 +125,7 @@ async function main() {
     await field(page, '当前方向').waitFor()
     assert.equal(await field(page, '当前方向').inputValue(), '当前专注真实系统交付')
 
-    await page.getByRole('link', { name: 'luohao.blog', exact: true }).click()
+    await page.getByRole('link', { name: 'MakerHao', exact: true }).click()
     await page.getByRole('link', { name: '作品集', exact: true }).click()
     await page.getByRole('heading', { name: '作品集' }).waitFor()
     assert.equal(await page.getByText('内部草稿', { exact: true }).count(), 1, 'newly published project must be public')

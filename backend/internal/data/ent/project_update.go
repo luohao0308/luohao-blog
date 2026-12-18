@@ -115,6 +115,48 @@ func (_u *ProjectUpdate) AppendStack(v []string) *ProjectUpdate {
 	return _u
 }
 
+// SetKind sets the "kind" field.
+func (_u *ProjectUpdate) SetKind(v string) *ProjectUpdate {
+	_u.mutation.SetKind(v)
+	return _u
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_u *ProjectUpdate) SetNillableKind(v *string) *ProjectUpdate {
+	if v != nil {
+		_u.SetKind(*v)
+	}
+	return _u
+}
+
+// SetStage sets the "stage" field.
+func (_u *ProjectUpdate) SetStage(v string) *ProjectUpdate {
+	_u.mutation.SetStage(v)
+	return _u
+}
+
+// SetNillableStage sets the "stage" field if the given value is not nil.
+func (_u *ProjectUpdate) SetNillableStage(v *string) *ProjectUpdate {
+	if v != nil {
+		_u.SetStage(*v)
+	}
+	return _u
+}
+
+// SetDemoURL sets the "demo_url" field.
+func (_u *ProjectUpdate) SetDemoURL(v string) *ProjectUpdate {
+	_u.mutation.SetDemoURL(v)
+	return _u
+}
+
+// SetNillableDemoURL sets the "demo_url" field if the given value is not nil.
+func (_u *ProjectUpdate) SetNillableDemoURL(v *string) *ProjectUpdate {
+	if v != nil {
+		_u.SetDemoURL(*v)
+	}
+	return _u
+}
+
 // SetRole sets the "role" field.
 func (_u *ProjectUpdate) SetRole(v string) *ProjectUpdate {
 	_u.mutation.SetRole(v)
@@ -373,6 +415,21 @@ func (_u *ProjectUpdate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Project.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Kind(); ok {
+		if err := project.KindValidator(v); err != nil {
+			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Project.kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Stage(); ok {
+		if err := project.StageValidator(v); err != nil {
+			return &ValidationError{Name: "stage", err: fmt.Errorf(`ent: validator failed for field "Project.stage": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DemoURL(); ok {
+		if err := project.DemoURLValidator(v); err != nil {
+			return &ValidationError{Name: "demo_url", err: fmt.Errorf(`ent: validator failed for field "Project.demo_url": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Role(); ok {
 		if err := project.RoleValidator(v); err != nil {
 			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "Project.role": %w`, err)}
@@ -451,6 +508,15 @@ func (_u *ProjectUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, project.FieldStack, value)
 		})
+	}
+	if value, ok := _u.mutation.Kind(); ok {
+		_spec.SetField(project.FieldKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Stage(); ok {
+		_spec.SetField(project.FieldStage, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DemoURL(); ok {
+		_spec.SetField(project.FieldDemoURL, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(project.FieldRole, field.TypeString, value)
@@ -611,6 +677,48 @@ func (_u *ProjectUpdateOne) SetStack(v []string) *ProjectUpdateOne {
 // AppendStack appends value to the "stack" field.
 func (_u *ProjectUpdateOne) AppendStack(v []string) *ProjectUpdateOne {
 	_u.mutation.AppendStack(v)
+	return _u
+}
+
+// SetKind sets the "kind" field.
+func (_u *ProjectUpdateOne) SetKind(v string) *ProjectUpdateOne {
+	_u.mutation.SetKind(v)
+	return _u
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_u *ProjectUpdateOne) SetNillableKind(v *string) *ProjectUpdateOne {
+	if v != nil {
+		_u.SetKind(*v)
+	}
+	return _u
+}
+
+// SetStage sets the "stage" field.
+func (_u *ProjectUpdateOne) SetStage(v string) *ProjectUpdateOne {
+	_u.mutation.SetStage(v)
+	return _u
+}
+
+// SetNillableStage sets the "stage" field if the given value is not nil.
+func (_u *ProjectUpdateOne) SetNillableStage(v *string) *ProjectUpdateOne {
+	if v != nil {
+		_u.SetStage(*v)
+	}
+	return _u
+}
+
+// SetDemoURL sets the "demo_url" field.
+func (_u *ProjectUpdateOne) SetDemoURL(v string) *ProjectUpdateOne {
+	_u.mutation.SetDemoURL(v)
+	return _u
+}
+
+// SetNillableDemoURL sets the "demo_url" field if the given value is not nil.
+func (_u *ProjectUpdateOne) SetNillableDemoURL(v *string) *ProjectUpdateOne {
+	if v != nil {
+		_u.SetDemoURL(*v)
+	}
 	return _u
 }
 
@@ -885,6 +993,21 @@ func (_u *ProjectUpdateOne) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Project.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Kind(); ok {
+		if err := project.KindValidator(v); err != nil {
+			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Project.kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Stage(); ok {
+		if err := project.StageValidator(v); err != nil {
+			return &ValidationError{Name: "stage", err: fmt.Errorf(`ent: validator failed for field "Project.stage": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DemoURL(); ok {
+		if err := project.DemoURLValidator(v); err != nil {
+			return &ValidationError{Name: "demo_url", err: fmt.Errorf(`ent: validator failed for field "Project.demo_url": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Role(); ok {
 		if err := project.RoleValidator(v); err != nil {
 			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "Project.role": %w`, err)}
@@ -980,6 +1103,15 @@ func (_u *ProjectUpdateOne) sqlSave(ctx context.Context) (_node *Project, err er
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, project.FieldStack, value)
 		})
+	}
+	if value, ok := _u.mutation.Kind(); ok {
+		_spec.SetField(project.FieldKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Stage(); ok {
+		_spec.SetField(project.FieldStage, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DemoURL(); ok {
+		_spec.SetField(project.FieldDemoURL, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(project.FieldRole, field.TypeString, value)

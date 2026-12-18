@@ -138,3 +138,30 @@ func TestAboutServiceRoundTrip(t *testing.T) {
 		t.Fatalf("UpdateAbout = %+v, %v", out, err)
 	}
 }
+
+func TestShowcaseOptionalUpdate(t *testing.T) {
+	repo := newServiceProjectRepo()
+	svc := NewProjectService(biz.NewProjectUsecase(repo))
+	kind, stage, demo := "experiment", "archived", "https://example.org/demo"
+	patch := func(p *v1.Project, paths ...string) *v1.Project {
+		t.Helper()
+		p.Slug = "published"
+		out, err := svc.UpdateProject(context.Background(), &v1.UpdateProjectRequest{Project: p, UpdateMask: &fieldmaskpb.FieldMask{Paths: paths}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	patch(&v1.Project{Kind: &kind, Stage: &stage, DemoUrl: &demo}, "kind", "stage", "demo_url")
+	for _, paths := range [][]string{{"summary"}, {"summary", "kind", "stage", "demo_url"}} {
+		out := patch(&v1.Project{Summary: "legacy"}, paths...)
+		if out.GetKind() != kind || out.GetStage() != stage || out.GetDemoUrl() != demo || !out.Published || out.Summary != "legacy" {
+			t.Fatal(out)
+		}
+	}
+	empty := ""
+	out := patch(&v1.Project{Kind: &empty, Stage: &empty, DemoUrl: &empty}, "kind", "stage", "demo_url")
+	if out.GetKind() != "" || out.GetStage() != "" || out.GetDemoUrl() != "" || !out.Published {
+		t.Fatal(out)
+	}
+}

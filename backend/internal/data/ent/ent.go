@@ -19,6 +19,7 @@ import (
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/category"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/collection"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/comment"
+	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/moment"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/project"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/subscriber"
 	"github.com/luohao0308/luohao-blog/backend/internal/data/ent/tag"
@@ -93,6 +94,7 @@ func checkColumn(t, c string) error {
 			category.Table:           category.ValidColumn,
 			collection.Table:         collection.ValidColumn,
 			comment.Table:            comment.ValidColumn,
+			moment.Table:             moment.ValidColumn,
 			project.Table:            project.ValidColumn,
 			subscriber.Table:         subscriber.ValidColumn,
 			tag.Table:                tag.ValidColumn,

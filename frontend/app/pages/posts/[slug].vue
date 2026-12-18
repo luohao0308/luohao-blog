@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { articleImages } from '~/data/editorial'
 import { projectArticleSlugs } from '~/data/projectArticles'
-import { ARTICLE_STATUS_LABEL, formatDate, useArticleBySlug, usePublishedArticles } from '~/composables/useArticles'
+import { useArticleDetailNavigation } from '~/composables/useArticleNavigation'
+import { ARTICLE_STATUS_LABEL, formatDate, useArticleBySlug } from '~/composables/useArticles'
 import { articleSummary, prepareArticleHtml, readingMinutes } from '~/utils/article'
 
 const route = useRoute()
@@ -37,17 +38,16 @@ onMounted(() => {
 const preparedContent = computed(() => prepareArticleHtml(article.value.content_html ?? ''))
 const minutes = computed(() => readingMinutes(article.value.content_md))
 const summary = computed(() => articleSummary(article.value.summary, article.value.content_md))
-const { data: published, error: navigationError } = await usePublishedArticles()
+const { data: navData, error: navigationError, refresh: refreshNavigation } = await useArticleDetailNavigation(slug)
 const { data: publicProjects, error: projectsError, refresh: refreshProjects } = await usePublicProjects()
 const relatedProjects = computed(() => article.value.status === 2
   ? (publicProjects.value ?? []).filter(project => projectArticleSlugs[project.slug]?.includes(slug.value))
   : [])
 const hasProjectRelation = computed(() => Object.values(projectArticleSlugs).some(slugs => slugs.includes(slug.value)))
-const adjacent = computed(() => {
-  const list = published.value ?? []
-  const index = list.findIndex(item => item.slug === slug.value)
-  return index < 0 ? {} : { newer: list[index - 1], older: list[index + 1] }
-})
+const adjacent = computed(() => ({
+  newer: navData.value?.newer,
+  older: navData.value?.older,
+}))
 
 // Like state mirrors the server's per-client dedup: localStorage remembers
 // the like so the button reflects this browser, while the server enforces
@@ -129,8 +129,8 @@ useHead(() => ({
 </script>
 
 <template>
-  <article data-article-detail class="mx-auto w-full max-w-[860px] space-y-4 sm:space-y-6">
-    <header class="space-y-3 border-b border-slate-200 pb-4 sm:space-y-5 sm:pb-8 dark:border-slate-800">
+  <article data-article-detail class="mx-auto w-full max-w-[720px] space-y-4 sm:space-y-6">
+    <header class="space-y-3 border-b border-[var(--border-default)] pb-4 sm:space-y-5 sm:pb-7">
       <NuxtLink to="/posts" class="detail-button">← 返回全部文章</NuxtLink>
       <img
         v-if="showCover"
@@ -139,41 +139,45 @@ useHead(() => ({
         :alt="coverAlt"
         width="1536"
         height="864"
-        class="detail-cover"
+        class="detail-cover mx-auto max-w-[38rem]"
         decoding="async"
         @error="failedCover = coverUrl"
       >
-      <h1 tabindex="-1" class="break-words text-2xl font-medium leading-snug sm:text-3xl sm:leading-relaxed">{{ article.title }}</h1>
-      <p v-if="summary" class="max-w-3xl text-base leading-7 text-slate-600 sm:leading-8 dark:text-slate-300">
+      <h1 tabindex="-1" class="break-words text-2xl font-semibold leading-snug tracking-tight sm:text-3xl sm:leading-snug">{{ article.title }}</h1>
+      <p v-if="summary" class="max-w-3xl text-base leading-7 text-[var(--text-muted)] sm:leading-8">
         {{ summary }}
       </p>
-      <div class="flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
-        <time>{{ formatDate(article.published_at || article.created_at) }}</time>
-        <span v-if="minutes">约 {{ minutes }} 分钟阅读</span>
-        <span aria-label="阅读量">{{ article.view_count }} 次阅读</span>
-        <button
-          type="button"
-          class="rounded-full px-2.5 py-1 text-xs transition-colors"
-          :class="liked ? 'bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-300' : 'bg-slate-100 text-slate-600 hover:bg-rose-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-rose-950/40'"
-          :aria-pressed="liked"
-          @click="like"
-        >{{ liked ? '♥' : '♡' }} 点赞 {{ likeCount }}</button>
-        <button
-          type="button"
-          class="rounded-full px-2.5 py-1 text-xs transition-colors"
-          :class="collected ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' : 'bg-slate-100 text-slate-600 hover:bg-amber-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-amber-950/40'"
-          :aria-pressed="collected"
-          :disabled="!collections.ready.value || collections.busy.value.has(slug)"
-          @click="toggleCollect"
-        >{{ collected ? '★ 已收藏' : '☆ 收藏' }}</button>
-        <span v-if="collectionStatusError" role="alert" class="text-xs text-red-600">{{ collectionStatusError }} <button type="button" class="underline" @click="retryCollections">重试</button></span>
-        <span
-          v-if="article.status !== 2"
-          class="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700"
-        >{{ ARTICLE_STATUS_LABEL[article.status] }}</span>
-        <NuxtLink v-for="tag in article.tags" :key="tag" :to="`/tags/${encodeURIComponent(tag)}`" class="max-w-full break-words rounded-full bg-[#e7eee9] px-2 py-1 text-xs text-[#365f53] hover:underline dark:bg-emerald-950 dark:text-emerald-200">
-          {{ tag }}
-        </NuxtLink>
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm text-[var(--text-muted)]">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <time>{{ formatDate(article.published_at || article.created_at) }}</time>
+          <span v-if="minutes">约 {{ minutes }} 分钟阅读</span>
+          <span aria-label="阅读量">{{ article.view_count }} 次阅读</span>
+          <span
+            v-if="article.status !== 2"
+            class="rounded-full bg-[var(--status-warning-surface)] px-2 py-0.5 text-xs text-[var(--status-warning)]"
+          >{{ ARTICLE_STATUS_LABEL[article.status] }}</span>
+          <NuxtLink v-for="tag in article.tags" :key="tag" :to="`/tags/${encodeURIComponent(tag)}`" class="max-w-full break-words rounded-full bg-[var(--mint-surface)] px-2.5 py-0.5 text-xs text-[var(--mint-text)] hover:underline">
+            #{{ tag }}
+          </NuxtLink>
+        </div>
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="文章互动">
+          <button
+            type="button"
+            class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium shadow-2xs transition-colors"
+            :class="liked ? 'border-rose-300 bg-rose-50 text-rose-600 dark:border-rose-800 dark:bg-rose-950/70 dark:text-rose-300' : 'border-[var(--border-strong)] bg-[var(--surface-panel)] text-[var(--text-primary)] hover:border-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-950/40'"
+            :aria-pressed="liked"
+            @click="like"
+          >{{ liked ? '♥' : '♡' }} 点赞 {{ likeCount }}</button>
+          <button
+            type="button"
+            class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium shadow-2xs transition-colors"
+            :class="collected ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-300' : 'border-[var(--border-strong)] bg-[var(--surface-panel)] text-[var(--text-primary)] hover:border-amber-400 hover:bg-amber-50/70 dark:hover:bg-amber-950/40'"
+            :aria-pressed="collected"
+            :disabled="!collections.ready.value || collections.busy.value.has(slug)"
+            @click="toggleCollect"
+          >{{ collected ? '★ 已收藏' : '☆ 收藏' }}</button>
+          <span v-if="collectionStatusError" role="alert" class="text-xs text-[var(--status-error)]">{{ collectionStatusError }} <button type="button" class="underline" @click="retryCollections">重试</button></span>
+        </div>
       </div>
     </header>
 
@@ -185,22 +189,28 @@ useHead(() => ({
         <span class="flex items-center justify-between gap-3 font-medium">{{ item.name }} <span aria-hidden="true">↗</span></span>
       </NuxtLink>
     </section>
-    <ArticleSeriesNavigation :slug="slug" />
+    <ArticleSeriesNavigation
+      :slug="slug"
+      :positions="navData?.series ?? []"
+      :failed="Boolean(navigationError)"
+      @retry="refreshNavigation()"
+    />
+    <SocialLinks label="关注罗浩" show-label class="border-t border-[var(--border-default)] py-4" />
     <CommentSection :slug="slug" />
-    <nav v-if="adjacent.newer || adjacent.older" aria-label="相邻文章" class="grid gap-6 border-t border-slate-200 pt-8 sm:grid-cols-2 dark:border-slate-800">
+    <nav v-if="adjacent.newer || adjacent.older" aria-label="相邻文章" class="grid gap-6 border-t border-[var(--border-default)] pt-8 sm:grid-cols-2">
       <div>
-        <NuxtLink v-if="adjacent.newer" :to="`/posts/${encodeURIComponent(adjacent.newer.slug)}`" class="block space-y-2 hover:text-[#3c5d85] dark:hover:text-blue-300">
-          <span class="text-xs text-slate-500 dark:text-slate-400">上一篇 · 较新</span>
+        <NuxtLink v-if="adjacent.newer" :to="`/posts/${encodeURIComponent(adjacent.newer.slug)}`" class="block space-y-2 transition-colors hover:text-[var(--accent)]">
+          <span class="text-xs text-[var(--text-muted)]">上一篇 · 较新</span>
           <p class="break-words text-sm leading-7">{{ adjacent.newer.title }}</p>
         </NuxtLink>
       </div>
       <div class="sm:text-right">
-        <NuxtLink v-if="adjacent.older" :to="`/posts/${encodeURIComponent(adjacent.older.slug)}`" class="block space-y-2 hover:text-[#3c5d85] dark:hover:text-blue-300">
-          <span class="text-xs text-slate-500 dark:text-slate-400">下一篇 · 较早</span>
+        <NuxtLink v-if="adjacent.older" :to="`/posts/${encodeURIComponent(adjacent.older.slug)}`" class="block space-y-2 transition-colors hover:text-[var(--accent)]">
+          <span class="text-xs text-[var(--text-muted)]">下一篇 · 较早</span>
           <p class="break-words text-sm leading-7">{{ adjacent.older.title }}</p>
         </NuxtLink>
       </div>
     </nav>
-    <p v-if="navigationError" class="text-sm text-slate-500 dark:text-slate-400">相邻文章暂时无法加载。</p>
+    <p v-if="navigationError" class="text-sm text-[var(--text-muted)]">相邻文章暂时无法加载。</p>
   </article>
 </template>

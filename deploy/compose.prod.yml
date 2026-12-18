@@ -48,6 +48,8 @@ services:
     restart: unless-stopped
     logging: *default-logging
     environment:
+      NUXT_PUBLIC_CHAT_MASCOT_SRC: ${NUXT_PUBLIC_CHAT_MASCOT_SRC:-}
+      NUXT_PUBLIC_ANALYTICS_ENABLED: ${BLOG_ANALYTICS_ENABLED:-false}
       NUXT_BACKEND_BASE: http://backend:8000
       NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL:-${PUBLIC_SITE_URL:-https://makerhao.cn}}
       NUXT_PUBLIC_ICP_NUMBER: ${ICP_NUMBER:-}
@@ -72,6 +74,7 @@ services:
     restart: unless-stopped
     logging: *default-logging
     environment:
+      BLOG_ANALYTICS_ENABLED: ${BLOG_ANALYTICS_ENABLED:-false}
       KRATOS_DATABASE_SOURCE: ${DATABASE_SOURCE}
       KRATOS_JWT_SECRET: ${JWT_SECRET:-}
       KRATOS_REDIS_PASSWORD: ${REDIS_PASSWORD}

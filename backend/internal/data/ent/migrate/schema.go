@@ -261,6 +261,42 @@ var (
 			},
 		},
 	}
+	// MomentsColumns holds the columns for the "moments" table.
+	MomentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "content", Type: field.TypeString, Size: 2147483647},
+		{Name: "images", Type: field.TypeJSON},
+		{Name: "link_url", Type: field.TypeString, Size: 512, Default: ""},
+		{Name: "article_slug", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "project_slug", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "published", Type: field.TypeBool, Default: false},
+		{Name: "published_at", Type: field.TypeTime, Nullable: true},
+	}
+	// MomentsTable holds the schema information for the "moments" table.
+	MomentsTable = &schema.Table{
+		Name:       "moments",
+		Columns:    MomentsColumns,
+		PrimaryKey: []*schema.Column{MomentsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "moment_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{MomentsColumns[2]},
+			},
+			{
+				Name:    "moment_published_published_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{MomentsColumns[8], MomentsColumns[9], MomentsColumns[0]},
+			},
+			{
+				Name:    "moment_project_slug_published_published_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{MomentsColumns[7], MomentsColumns[8], MomentsColumns[9], MomentsColumns[0]},
+			},
+		},
+	}
 	// ProjectsColumns holds the columns for the "projects" table.
 	ProjectsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -271,6 +307,9 @@ var (
 		{Name: "summary", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "stack", Type: field.TypeJSON},
+		{Name: "kind", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "stage", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "demo_url", Type: field.TypeString, Size: 512, Default: ""},
 		{Name: "role", Type: field.TypeString, Size: 128, Default: ""},
 		{Name: "repo_url", Type: field.TypeString, Size: 512, Default: ""},
 		{Name: "live_url", Type: field.TypeString, Size: 512, Default: ""},
@@ -299,12 +338,12 @@ var (
 			{
 				Name:    "project_published_sort_slug",
 				Unique:  false,
-				Columns: []*schema.Column{ProjectsColumns[19], ProjectsColumns[20], ProjectsColumns[3]},
+				Columns: []*schema.Column{ProjectsColumns[22], ProjectsColumns[23], ProjectsColumns[3]},
 			},
 			{
 				Name:    "project_sort",
 				Unique:  false,
-				Columns: []*schema.Column{ProjectsColumns[20]},
+				Columns: []*schema.Column{ProjectsColumns[23]},
 			},
 		},
 	}
@@ -544,6 +583,7 @@ var (
 		CategoriesTable,
 		CollectionsTable,
 		CommentsTable,
+		MomentsTable,
 		ProjectsTable,
 		SubscribersTable,
 		TagsTable,

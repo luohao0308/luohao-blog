@@ -100,14 +100,27 @@ export function useAuth() {
     applyReply(reply)
   }
 
+  async function probeRefresh(): Promise<void> {
+    const reply = await $fetch<LoginReply | undefined>('/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: { ...jsonHeaders, 'X-Auth-Probe': '1' },
+    })
+    if (reply?.access_token && reply.user) {
+      applyReply(reply)
+    }
+    else {
+      clearSession()
+    }
+  }
+
   // Single-flight refresh: the backend consumes the refresh token atomically
   // (GETDEL rotation), so two concurrent 401 retries each firing their own
   // refresh would race — the loser gets a guaranteed 401 and would wipe the
   // session the winner just restored (the "fake logout" from the 2026-10
   // review). All refresh callers share one in-flight promise instead.
-  function refreshOnce(): Promise<void> {
+  function refreshOnce(probe = false): Promise<void> {
     if (!refreshPromise) {
-      refreshPromise = refresh().finally(() => {
+      refreshPromise = (probe ? probeRefresh() : refresh()).finally(() => {
         refreshPromise = null
       })
     }
@@ -116,8 +129,8 @@ export function useAuth() {
 
   // Recover a session after a page reload. Singleton so concurrent callers
   // (middleware + page) share one refresh attempt and do not race the
-  // single-use rotation; failure settles into the logged-out state.
-  function ensureSession(): Promise<void> {
+  // single-use rotation; failure or 204 probe settles into logged-out state.
+  function ensureSession(options: { probe?: boolean } = {}): Promise<void> {
     if (import.meta.server)
       return Promise.resolve()
     // Already holding an access token: nothing to restore. This also keeps
@@ -125,7 +138,7 @@ export function useAuth() {
     if (accessToken)
       return Promise.resolve()
     if (!restorePromise) {
-      restorePromise = refreshOnce()
+      restorePromise = refreshOnce(Boolean(options.probe))
         .catch(() => {
           clearSession()
         })

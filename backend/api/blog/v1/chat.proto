@@ -13,8 +13,16 @@ option java_outer_classname = "ChatProto";
 // ChatService answers visitor questions with retrieval-augmented generation:
 // the question is answered from the blog's published articles, and the reply
 // includes retrieved reference articles. Generation requires the LLM config;
-// retrieval reuses the hybrid article search. Authorization: public.
+// retrieval reuses the hybrid article search. Only Chat is public.
 service ChatService {
+  // Administrator only. Generates a draft without saving or publishing it.
+  rpc CreatorDraft (CreatorDraftRequest) returns (CreatorDraftReply) {
+    option (google.api.http) = {
+      post: "/v1/admin/creator/draft"
+      body: "*"
+    };
+  }
+
   // Chat answers one question with citations. Rate limited per client IP.
   // Returns INVALID_ARGUMENT when the query is empty or too long.
   // Returns UNAVAILABLE when the LLM side is not configured.
@@ -64,4 +72,17 @@ message CitedArticle {
   string section_title = 4;
   string anchor = 5;
   string excerpt = 6;
+}
+
+message CreatorDraftRequest {
+  // Maximum 160 characters.
+  string title = 1 [(google.api.field_behavior) = REQUIRED];
+  // Maximum 6000 characters. Sent to the configured model.
+  string notes = 2 [(google.api.field_behavior) = REQUIRED];
+  // Maximum 32 characters.
+  string platform = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CreatorDraftReply {
+  string draft = 1;
 }

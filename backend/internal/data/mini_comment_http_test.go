@@ -134,7 +134,7 @@ func miniCommentHTTPSafetyLifecycle(t *testing.T, db *ent.Client) {
 	checker := &miniHTTPChecker{decision: biz.ContentSafetyPass}
 	mini := biz.NewMiniCommentUsecase(comments, biz.NewMiniContentIdentityUsecase(users, miniHTTPWechat{}), checker, NewMiniCommentRepo(d), miniHTTPBudget{})
 	srv, err := blogserver.NewHTTPServer(&conf.Server{Http: &conf.Server_HTTP{}}, issuer, authz,
-		service.NewArticleService(articles), service.NewCategoryService(biz.NewCategoryUsecase(NewCategoryRepo(d))), service.NewProjectService(nil), service.NewAboutService(nil), service.NewCollectionService(biz.NewCollectionUsecase(NewCollectionRepo(d))), service.NewAuthService(auth, nil, cfg), service.NewUserService(users, nil), service.NewMediaService(nil), service.NewCommentServiceWithMini(comments, mini), service.NewSubscriberService(nil), service.NewArticleSearchService(articles, nil), service.NewChatService(nil), service.NewOfficialAccountService(nil))
+		service.NewArticleService(articles), service.NewCategoryService(biz.NewCategoryUsecase(NewCategoryRepo(d))), service.NewProjectService(nil), service.NewAboutService(nil), service.NewMomentService(biz.NewMomentUsecase(NewMomentRepo(d))), service.NewAnalyticsService(nil), service.NewCollectionService(biz.NewCollectionUsecase(NewCollectionRepo(d))), service.NewAuthService(auth, nil, cfg), service.NewUserService(users, nil), service.NewMediaService(nil), service.NewCommentServiceWithMini(comments, mini), service.NewSubscriberService(nil), service.NewArticleSearchService(articles, nil), service.NewChatService(nil), service.NewOfficialAccountService(nil))
 	if err != nil {
 		t.Fatal(err)
 	}

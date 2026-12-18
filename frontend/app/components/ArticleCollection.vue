@@ -5,6 +5,7 @@ import { searchPublishedArticles, usePublishedArticles, type Article } from '~/c
 const props = defineProps<{ tag?: string, categorySlug?: string, inlineSearch?: boolean }>()
 const collectionRoot = ref<HTMLElement | null>(null)
 useArticleReveal(collectionRoot)
+const nuxtApp = useNuxtApp()
 const query = ref('')
 const selectedCategory = ref('')
 const selectedTag = ref('')
@@ -38,7 +39,10 @@ watch(query, (value) => {
   searchTimer = setTimeout(async () => {
     try {
       const results = await searchPublishedArticles(normalized)
-      if (request === searchRequest) searchResults.value = results
+      if (request === searchRequest) {
+        searchResults.value = results
+        nuxtApp.$siteAnalytics.search(topicBucket(normalized))
+      }
     } catch {
       // Keep the collection usable when ES is unavailable or the API is down.
       if (request === searchRequest) {

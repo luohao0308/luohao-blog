@@ -17,6 +17,7 @@ func toBizProject(po *ent.Project) *biz.Project {
 		return nil
 	}
 	return &biz.Project{
+		Kind: po.Kind, Stage: po.Stage, DemoURL: po.DemoURL,
 		ID: po.ID, Slug: po.Slug, Name: po.Name, Summary: po.Summary, Description: po.Description,
 		Stack: append([]string(nil), po.Stack...), Role: po.Role, RepoURL: po.RepoURL, LiveURL: po.LiveURL,
 		Emoji: po.Emoji, Year: po.Year, Featured: po.Featured, CoverURL: po.CoverURL,
@@ -56,6 +57,7 @@ func projectCreate(client *ent.Client, p *biz.Project) *ent.ProjectCreate {
 	return client.Project.Create().
 		SetSlug(p.Slug).SetName(p.Name).SetSummary(p.Summary).SetDescription(p.Description).
 		SetStack(append([]string(nil), p.Stack...)).SetRole(p.Role).SetRepoURL(p.RepoURL).SetLiveURL(p.LiveURL).
+		SetKind(p.Kind).SetStage(p.Stage).SetDemoURL(p.DemoURL).
 		SetEmoji(p.Emoji).SetYear(p.Year).SetFeatured(p.Featured).SetCoverURL(p.CoverURL).
 		SetScreenshots(append([]string(nil), p.Screenshots...)).SetProblem(p.Problem).SetApproach(p.Approach).
 		SetOutcome(p.Outcome).SetPublished(p.Published).SetSort(p.Sort)
@@ -83,6 +85,7 @@ func (r *projectRepo) UpdateProject(ctx context.Context, p *biz.Project) (*biz.P
 	po, err := r.data.db.Project.UpdateOneID(current.ID).
 		SetName(p.Name).SetSummary(p.Summary).SetDescription(p.Description).
 		SetStack(append([]string(nil), p.Stack...)).SetRole(p.Role).SetRepoURL(p.RepoURL).SetLiveURL(p.LiveURL).
+		SetKind(p.Kind).SetStage(p.Stage).SetDemoURL(p.DemoURL).
 		SetEmoji(p.Emoji).SetYear(p.Year).SetFeatured(p.Featured).SetCoverURL(p.CoverURL).
 		SetScreenshots(append([]string(nil), p.Screenshots...)).SetProblem(p.Problem).SetApproach(p.Approach).
 		SetOutcome(p.Outcome).SetPublished(p.Published).SetSort(p.Sort).Save(ctx)

@@ -11,6 +11,8 @@
   --surface-overlay: #ffffff;
   --surface-hover: #e9eeff;
   --surface-accent: #e9eeff;
+  --surface-code: #f1f5f9;
+  --surface-code-header: #e5ecf6;
   --text-primary: #17243c;
   --text-muted: #58677e;
   --border-default: #dfe5ef;
@@ -44,6 +46,8 @@
   --surface-overlay: #0f172a;
   --surface-hover: #1e293b;
   --surface-accent: #1c2b50;
+  --surface-code: #0b1220;
+  --surface-code-header: #131f35;
   --text-primary: #f1f5f9;
   --text-muted: #94a3b8;
   --border-default: #334155;

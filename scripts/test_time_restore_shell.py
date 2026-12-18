@@ -52,13 +52,14 @@ raise SystemExit(90)
 
 
 class RestoreShellTests(unittest.TestCase):
-    def exercise(self, mode, storage="volume", with_uploads=False):
+    def exercise(self, mode, storage="volume", with_uploads=False, version=21):
         with tempfile.TemporaryDirectory(prefix='utc-restore-stub-') as directory:
             root = Path(directory)
             docker = root / 'docker'
             docker.write_text(STUB)
             docker.chmod(0o755)
-            sql = f.dump(b'CREATE TABLE `time_contract` (\n `id` int\n) ENGINE=InnoDB;\nINSERT INTO `time_contract` (`id`) VALUES (1);\n', version=21)
+            extra = {21: b'', 22: f.MOMENTS, 23: f.MOMENTS + f.PROJECTS}
+            sql = f.dump(f.MARKER + extra[version], version=version)
             (root / 'sql').write_bytes(sql)
             backup = root / 'backup.gz'
             backup.write_bytes(gzip.compress(sql))
@@ -135,6 +136,12 @@ class RestoreShellTests(unittest.TestCase):
 
     def test_incomplete_receipt_never_restarts(self):
         self.exercise('not-ready')
+
+    def test_moments_restore_starts_after_verification(self):
+        self.exercise('success', version=22)
+
+    def test_showcase_restore_starts_after_verification(self):
+        self.exercise('success', version=23)
 
     def test_verified_ready_starts_only_after_completion(self):
         self.exercise('success')
